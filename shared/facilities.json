@@ -1,0 +1,26 @@
+[
+  {
+    "id": "T1",
+    "type": "tunnel",
+    "name": "隧道1",
+    "neighbors": ["B1", "B2"]
+  },
+  {
+    "id": "B1",
+    "type": "bridge",
+    "name": "桥1",
+    "neighbors": ["T1", "E1"]
+  },
+  {
+    "id": "B2",
+    "type": "bridge",
+    "name": "桥2",
+    "neighbors": ["T1", "E1"]
+  },
+  {
+    "id": "E1",
+    "type": "elevated",
+    "name": "高架1",
+    "neighbors": ["B1", "B2"]
+  }
+]
