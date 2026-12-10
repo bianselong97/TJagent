@@ -1,0 +1,132 @@
+[
+  {
+    "order_id": "W001",
+    "facility_id": "B1",
+    "defect_type": "crack",
+    "severity": 0.76,
+    "confidence": 0.82,
+    "evidence": {
+      "visual": {"score": 0.65, "note": "伸缩缝附近桥面裂缝，中等程度"},
+      "audio": null,
+      "vibration": {"score": 0.80, "note": "一阶频率较基线下降约 3%"}
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W002",
+    "facility_id": "B1",
+    "defect_type": "spalling",
+    "severity": 0.53,
+    "confidence": 0.74,
+    "evidence": {
+      "visual": {"score": 0.55, "note": "护栏底部混凝土剥落，面积较小"},
+      "audio": null,
+      "vibration": {"score": 0.50, "note": "RMS 略高于基线"}
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W003",
+    "facility_id": "B2",
+    "defect_type": "crack",
+    "severity": 0.28,
+    "confidence": 0.78,
+    "evidence": {
+      "visual": {"score": 0.30, "note": "桥面细微裂缝"},
+      "audio": null,
+      "vibration": {"score": 0.25, "note": "频率与 RMS 均在基线范围内"}
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W004",
+    "facility_id": "B2",
+    "defect_type": "crack",
+    "severity": 0.58,
+    "confidence": 0.45,
+    "evidence": {
+      "visual": {"score": 0.20, "note": "表面未见明显病害"},
+      "audio": null,
+      "vibration": {"score": 0.85, "note": "一阶频率明显下降，与视觉结果冲突"}
+    },
+    "need_review": true
+  },
+  {
+    "order_id": "W005",
+    "facility_id": "T1",
+    "defect_type": "equipment_noise",
+    "severity": 0.80,
+    "confidence": 0.55,
+    "evidence": {
+      "visual": null,
+      "audio": {"score": 0.88, "note": "3 号风机异响，重建误差显著高于正常样本"},
+      "vibration": null
+    },
+    "need_review": true
+  },
+  {
+    "order_id": "W006",
+    "facility_id": "T1",
+    "defect_type": "crack",
+    "severity": 0.60,
+    "confidence": 0.58,
+    "evidence": {
+      "visual": {"score": 0.62, "note": "衬砌纵向裂缝"},
+      "audio": null,
+      "vibration": null
+    },
+    "need_review": true
+  },
+  {
+    "order_id": "W007",
+    "facility_id": "T1",
+    "defect_type": "water_leakage",
+    "severity": 0.47,
+    "confidence": 0.70,
+    "evidence": {
+      "visual": {"score": 0.45, "note": "拱顶局部渗水痕迹"},
+      "audio": {"score": 0.50, "note": "排水泵运行声音略异常"},
+      "vibration": null
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W008",
+    "facility_id": "E1",
+    "defect_type": "pothole",
+    "severity": 0.78,
+    "confidence": 0.80,
+    "evidence": {
+      "visual": {"score": 0.82, "note": "外侧车道坑槽，直径约 40 cm"},
+      "audio": null,
+      "vibration": {"score": 0.70, "note": "车辆通过时局部冲击响应增大"}
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W009",
+    "facility_id": "E1",
+    "defect_type": "joint_damage",
+    "severity": 0.48,
+    "confidence": 0.76,
+    "evidence": {
+      "visual": {"score": 0.50, "note": "伸缩缝橡胶条局部脱落"},
+      "audio": null,
+      "vibration": {"score": 0.45, "note": "伸缩缝处振动略高于基线"}
+    },
+    "need_review": false
+  },
+  {
+    "order_id": "W010",
+    "facility_id": "E1",
+    "defect_type": "crack",
+    "severity": 0.20,
+    "confidence": 0.80,
+    "evidence": {
+      "visual": {"score": 0.22, "note": "路面细微裂缝"},
+      "audio": null,
+      "vibration": {"score": 0.18, "note": "频率与 RMS 均在基线范围内"}
+    },
+    "need_review": false
+  }
+]
