@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PerceptionOutput",
+  "type": "object",
+  "required": [
+    "defect_id",
+    "facility_id",
+    "severity_distribution",
+    "confidence",
+    "fusion_method",
+    "evidence"
+  ],
+  "properties": {
+    "defect_id": {
+      "type": "string"
+    },
+    "facility_id": {
+      "type": "string"
+    },
+    "severity_distribution": {
+      "type": "object",
+      "required": ["minor", "medium", "severe"],
+      "properties": {
+        "minor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "medium": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "severe": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "fusion_method": {
+      "enum": ["weighted", "d_s", "manual"]
+    },
+    "conflict_flag": {
+      "type": "boolean"
+    },
+    "needs_review": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "summary"],
+        "properties": {
+          "source": {
+            "enum": ["vision", "vibration", "text"]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": ["minor", "medium", "severe"]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

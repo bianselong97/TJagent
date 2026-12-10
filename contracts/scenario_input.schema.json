@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScenarioInput",
+  "type": "object",
+  "required": ["scenario_id", "facilities", "work_orders", "time_horizon"],
+  "properties": {
+    "scenario_id": {
+      "type": "string"
+    },
+    "facilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["facility_id", "name", "type", "segment_id", "lanes"],
+        "properties": {
+          "facility_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": ["tunnel", "bridge", "elevated_road"]
+          },
+          "segment_id": {
+            "type": "string"
+          },
+          "lanes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "work_orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["order_id", "facility_id", "severity_hint", "duration_hours", "deadline"],
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "facility_id": {
+            "type": "string"
+          },
+          "severity_hint": {
+            "enum": ["minor", "medium", "severe"]
+          },
+          "duration_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "required_crew": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "time_horizon": {
+      "type": "object",
+      "required": ["start", "end", "slot_minutes"],
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "slot_minutes": {
+          "type": "integer",
+          "minimum": 5
+        }
+      }
+    }
+  }
+}

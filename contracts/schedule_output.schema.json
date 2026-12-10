@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScheduleOutput",
+  "type": "object",
+  "required": [
+    "order_id",
+    "facility_id",
+    "window_start",
+    "window_end",
+    "lane_closure",
+    "estimated_delay_minutes",
+    "max_queue_vehicles",
+    "risk_score",
+    "explanation"
+  ],
+  "properties": {
+    "order_id": {
+      "type": "string"
+    },
+    "facility_id": {
+      "type": "string"
+    },
+    "window_start": {
+      "type": "string"
+    },
+    "window_end": {
+      "type": "string"
+    },
+    "lane_closure": {
+      "type": "string"
+    },
+    "estimated_delay_minutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "max_queue_vehicles": {
+      "type": "number",
+      "minimum": 0
+    },
+    "risk_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "rule_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

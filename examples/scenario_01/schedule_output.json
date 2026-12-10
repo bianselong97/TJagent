@@ -1,0 +1,216 @@
+{
+  "scenario_id": "scenario_01",
+  "scheduler": "rule_score_greedy",
+  "items": [
+    {
+      "order_id": "D001",
+      "facility_id": "T01",
+      "window_start": "2026-12-11T22:00:00+08:00",
+      "window_end": "2026-12-12T02:00:00+08:00",
+      "lane_closure": "封闭 2 条车道（共 4 条）",
+      "estimated_delay_minutes": 9.6,
+      "max_queue_vehicles": 128,
+      "risk_score": 0.38,
+      "explanation": "安排在夜间低流量时段，并与 B01、E01 的工单组成跨设施联合窗口，便于统一发布绕行提示。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "避开晚高峰",
+        "所需 2 个班组可用"
+      ],
+      "evidence_refs": [
+        "D001:vision",
+        "D001:vibration",
+        "D001:text"
+      ]
+    },
+    {
+      "order_id": "D002",
+      "facility_id": "B01",
+      "window_start": "2026-12-11T22:00:00+08:00",
+      "window_end": "2026-12-12T01:00:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 6 条）",
+      "estimated_delay_minutes": 4.8,
+      "max_queue_vehicles": 64,
+      "risk_score": 0.24,
+      "explanation": "与隧道工单共享夜间窗口，保留足够通行能力，减少相邻路段重复疏导。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "保留至少 5 条通行车道",
+        "所需 1 个班组可用"
+      ],
+      "evidence_refs": [
+        "D002:vision",
+        "D002:vibration",
+        "D002:text"
+      ]
+    },
+    {
+      "order_id": "D003",
+      "facility_id": "B02",
+      "window_start": "2026-12-12T02:00:00+08:00",
+      "window_end": "2026-12-12T07:00:00+08:00",
+      "lane_closure": "封闭 2 条车道（共 4 条）",
+      "estimated_delay_minutes": 11.2,
+      "max_queue_vehicles": 152,
+      "risk_score": 0.51,
+      "explanation": "在 D001 结束后启动，避免同一走廊同时封闭过多车道；结束时间早于早高峰。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "早高峰前恢复通行",
+        "相邻隧道封道结束后启动"
+      ],
+      "evidence_refs": [
+        "D003:vision",
+        "D003:vibration",
+        "D003:text"
+      ]
+    },
+    {
+      "order_id": "D004",
+      "facility_id": "E01",
+      "window_start": "2026-12-11T22:00:00+08:00",
+      "window_end": "2026-12-12T00:00:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 6 条）",
+      "estimated_delay_minutes": 2.7,
+      "max_queue_vehicles": 32,
+      "risk_score": 0.16,
+      "explanation": "短时工单纳入同一联合窗口，避免在次日再次设置交通疏导设施。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "与相邻设施窗口协同",
+        "保留至少 5 条通行车道"
+      ],
+      "evidence_refs": [
+        "D004:vision",
+        "D004:vibration",
+        "D004:text"
+      ]
+    },
+    {
+      "order_id": "D005",
+      "facility_id": "T01",
+      "window_start": "2026-12-12T00:00:00+08:00",
+      "window_end": "2026-12-12T01:30:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 4 条）",
+      "estimated_delay_minutes": 2.1,
+      "max_queue_vehicles": 28,
+      "risk_score": 0.15,
+      "explanation": "低风险短工单插入夜间剩余班组容量，不额外扩大封道范围。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "班组容量满足",
+        "与同设施工单保持安全间隔"
+      ],
+      "evidence_refs": [
+        "D005:vision",
+        "D005:vibration",
+        "D005:text"
+      ]
+    },
+    {
+      "order_id": "D006",
+      "facility_id": "B01",
+      "window_start": "2026-12-12T01:00:00+08:00",
+      "window_end": "2026-12-12T05:00:00+08:00",
+      "lane_closure": "封闭 2 条车道（共 6 条）",
+      "estimated_delay_minutes": 7.5,
+      "max_queue_vehicles": 96,
+      "risk_score": 0.34,
+      "explanation": "严重工单优先安排在凌晨，既满足 08:00 截止时间，也避开日间重载交通。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "凌晨低流量时段",
+        "保留至少 4 条通行车道"
+      ],
+      "evidence_refs": [
+        "D006:vision",
+        "D006:vibration",
+        "D006:text"
+      ]
+    },
+    {
+      "order_id": "D007",
+      "facility_id": "B02",
+      "window_start": "2026-12-12T07:00:00+08:00",
+      "window_end": "2026-12-12T09:00:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 4 条）",
+      "estimated_delay_minutes": 3.0,
+      "max_queue_vehicles": 42,
+      "risk_score": 0.2,
+      "explanation": "在 D003 恢复通行后启动，避免同一桥梁连续叠加封道。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "前序封道已恢复",
+        "仅封闭 1 条车道"
+      ],
+      "evidence_refs": [
+        "D007:vision",
+        "D007:vibration",
+        "D007:text"
+      ]
+    },
+    {
+      "order_id": "D008",
+      "facility_id": "E01",
+      "window_start": "2026-12-12T10:00:00+08:00",
+      "window_end": "2026-12-12T13:00:00+08:00",
+      "lane_closure": "封闭 2 条车道（共 6 条）",
+      "estimated_delay_minutes": 14.8,
+      "max_queue_vehicles": 210,
+      "risk_score": 0.62,
+      "explanation": "当前为满足截止时间的低影响备选窗口；由于三源证据冲突，排程保留人工复核标记。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "证据冲突待人工复核",
+        "保留至少 4 条通行车道"
+      ],
+      "evidence_refs": [
+        "D008:vision",
+        "D008:vibration",
+        "D008:text"
+      ]
+    },
+    {
+      "order_id": "D009",
+      "facility_id": "T01",
+      "window_start": "2026-12-12T20:00:00+08:00",
+      "window_end": "2026-12-12T23:00:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 4 条）",
+      "estimated_delay_minutes": 5.6,
+      "max_queue_vehicles": 74,
+      "risk_score": 0.29,
+      "explanation": "安排在晚高峰后，使用最低封道强度完成设备清洁和复测。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "晚高峰后启动",
+        "保留至少 3 条通行车道"
+      ],
+      "evidence_refs": [
+        "D009:vision",
+        "D009:vibration",
+        "D009:text"
+      ]
+    },
+    {
+      "order_id": "D010",
+      "facility_id": "B01",
+      "window_start": "2026-12-12T22:00:00+08:00",
+      "window_end": "2026-12-12T23:00:00+08:00",
+      "lane_closure": "封闭 1 条车道（共 6 条）",
+      "estimated_delay_minutes": 3.2,
+      "max_queue_vehicles": 44,
+      "risk_score": 0.21,
+      "explanation": "标线修复属于低风险短工单，安排在夜间车流下降后完成。",
+      "rule_checks": [
+        "在截止时间前完成",
+        "夜间低流量时段",
+        "保留至少 5 条通行车道"
+      ],
+      "evidence_refs": [
+        "D010:vision",
+        "D010:vibration",
+        "D010:text"
+      ]
+    }
+  ]
+}
