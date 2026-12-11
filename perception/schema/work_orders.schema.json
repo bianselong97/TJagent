@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "work_orders.schema.json",
+  "title": "Perception output: fused work orders",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["order_id", "facility_id", "defect_type", "severity", "confidence", "evidence", "need_review"],
+    "properties": {
+      "order_id": {"type": "string", "pattern": "^W[0-9]{3}$"},
+      "facility_id": {"type": "string", "minLength": 1},
+      "defect_type": {
+        "type": "string",
+        "enum": ["crack", "spalling", "pothole", "joint_damage", "water_leakage", "equipment_noise"]
+      },
+      "severity": {"type": "number", "minimum": 0, "maximum": 1},
+      "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+      "evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["visual", "audio", "vibration"],
+        "properties": {
+          "visual": {"$ref": "#/$defs/modality"},
+          "audio": {"$ref": "#/$defs/modality"},
+          "vibration": {"$ref": "#/$defs/modality"}
+        },
+        "anyOf": [
+          {"properties": {"visual": {"type": "object"}}},
+          {"properties": {"audio": {"type": "object"}}},
+          {"properties": {"vibration": {"type": "object"}}}
+        ]
+      },
+      "need_review": {"type": "boolean"}
+    }
+  },
+  "$defs": {
+    "modality": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "note"],
+          "properties": {
+            "score": {"type": "number", "minimum": 0, "maximum": 1},
+            "note": {"type": "string"},
+            "figure": {"type": "string"}
+          }
+        }
+      ]
+    }
+  }
+}
