@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets
+.env
+
+# Perception: raw and processed datasets (download via scripts instead)
+perception/data/raw/
+perception/data/processed/
+
+# Perception: training artifacts
+perception/checkpoints/
+perception/runs/
+*.log
+
+# Large archives and binaries
+*.zip
+*.tar
+*.tar.gz
+*.7z

@@ -1,0 +1,26 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# Deep learning (CUDA 12.8 build, required for RTX 50 series)
+torch==2.8.0+cu128
+torchvision==0.23.0+cu128
+torchaudio==2.8.0+cu128
+
+# Numerics and data
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+h5py>=3.10
+
+# Models and metrics
+scikit-learn>=1.4
+
+# Audio features
+librosa>=0.11
+soundfile>=0.12
+
+# Plotting
+matplotlib>=3.8
+
+# Utilities
+tqdm>=4.66
+jsonschema>=4.21
