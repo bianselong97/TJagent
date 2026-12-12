@@ -1,0 +1,177 @@
+# 感知融合模块（perception）
+
+本模块融合视觉、听觉、振动三类异构监测数据，为每条巡检工单输出缺陷严重度、置信度和是否需要人工复核，结果写入 `work_orders.json`，供协调层排程使用。
+
+```
+视觉 SDNET2018 裂缝图像 ──► ResNet18 分类器 ──┐
+听觉 DCASE 2020 风机录音 ──► 频谱偏离检测 ────┼──► D-S 证据融合 ──► work_orders.json
+振动 KW51 桥梁模态频率 ───► 温度修正 + 偏离 ──┘     （严重度、置信度、复核标记）
+```
+
+> **模拟映射声明**：三类数据来自不同国家、不同结构物的公开数据集。`data/mapping.csv` 把公开样本人为分配给虚拟设施（T1 隧道、B1/B2 桥、E1 高架）和工单，用于模拟同一设施的多源同步监测，**并非真实同源数据**。演示与报告中须如实说明。
+
+## 目录结构
+
+```
+perception/
+├── README.md               本文件：安装、数据、训练、推理
+├── requirements.txt        依赖（版本已固定）
+├── setup_env.bat           Windows 一键安装脚本
+├── paths.py                路径与随机种子（SEED = 42）
+├── run.py                  融合入口：生成并校验 work_orders.json
+├── data/                   数据准备脚本、mapping.csv、orders.csv，详见 data/README.md
+├── visual/                 视觉：数据集、ResNet18 训练与评估
+├── audio/                  听觉：v2 频谱模型（默认）与 v1 自编码器，详见 audio/README.md
+├── vibration/              振动：温度修正与证据打分
+├── fusion/                 D-S 证据理论、融合、可靠度标定与消融
+├── schema/                 work_orders.json 的 JSON Schema 与校验脚本
+└── checkpoints/            模型权重（不入库，训练后生成）
+```
+
+`data/raw/`、`data/processed/`、`checkpoints/` 均被 `.gitignore` 排除，需要按下文下载或生成。
+
+## 1. 环境安装
+
+要求：Windows 10/11，Python 3.12，NVIDIA 显卡（CUDA 12.8，RTX 50 系列需要该版本）。推理和融合可以在 CPU 上运行，视觉模型训练建议使用 GPU。
+
+**方式一：一键脚本（推荐）**
+
+在仓库根目录 `TJagent` 中运行：
+
+```powershell
+.\perception\setup_env.bat
+```
+
+脚本会在仓库根目录创建 `.venv`，安装固定版本的 PyTorch（CUDA 12.8）及其余依赖，并在多个国内镜像间自动重试。若 `%USERPROFILE%\Downloads` 中已有对应的 PyTorch wheel 文件，会优先使用本地文件。脚本可重复运行，已安装的包会跳过。
+
+**方式二：手动安装**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r perception\requirements.txt
+```
+
+安装完成后检查 GPU：
+
+```powershell
+.\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+下文的命令均在仓库根目录执行，`python` 指 `.venv` 中的解释器。可以先激活虚拟环境（`.\.venv\Scripts\Activate.ps1`），也可以把 `python` 替换为 `.\.venv\Scripts\python.exe`。
+
+## 2. 下载数据
+
+| 模态 | 数据集 | 需要的文件 | 大小 | 下载地址 | 放到 |
+|---|---|---|---|---|---|
+| 视觉 | SDNET2018 | `DATA_Maguire_20180517_ALL.zip` | 528 MB | https://digitalcommons.usu.edu/all_datasets/48/ | `perception/data/raw/visual/sdnet2018/` |
+| 振动 | KW51 | `trackedmodes.zip`、`matlab-functions.zip`、`readme.txt` | 13 MB | https://zenodo.org/records/3745914 | `perception/data/raw/vibration/kw51/` |
+| 听觉 | DCASE 2020 Task 2 开发集（风机） | `dev_data_fan.zip` | 1.35 GB | https://zenodo.org/records/3678171 | `perception/data/raw/audio/dcase2020_fan/` |
+
+压缩包无需手动解压。放好后校验大小和 MD5：
+
+```powershell
+python -m perception.data.verify_raw
+```
+
+5 个文件全部显示 `OK` 后再继续。许可证与引用格式见 [data/README.md](data/README.md#数据集)。
+
+## 3. 从零复现全部结果
+
+按顺序执行。耗时为 RTX 5060 Laptop、数据已解压时的实测值。
+
+| 步骤 | 命令 | 作用 | 耗时 |
+|---|---|---|---|
+| 1 | `python -m perception.data.prepare_visual` | 解压 SDNET2018，按原图分组划分训练 / 验证 / 测试集 | 首次需解压约 5.6 万张图片 |
+| 2 | `python -m perception.data.prepare_vibration` | 提取 KW51 逐小时模态频率与温度 | 数秒 |
+| 3 | `python -m perception.vibration.correct_temperature` | 拟合温度—频率模型，计算残差与 z 分数 | 数秒 |
+| 4 | `python -m perception.vibration.score` | 振动证据打分 | 数秒 |
+| 5 | `python -m perception.visual.train` | 训练 ResNet18 裂缝分类器（10 轮） | 约 25 分钟 |
+| 6 | `python -m perception.visual.score` | 视觉测试集评估与工单证据 | 约 35 秒 |
+| 7 | `python -m perception.audio.train` | 拟合 v2 风机频谱模型 | 约 10 秒 |
+| 8 | `python -m perception.audio.score` | 听觉测试集评估与工单证据 | 约 5 秒 |
+| 9 | `python -m perception.fusion.ablation` | 标定各模态可靠度与融合参数，运行消融实验 | 数秒 |
+| 10 | `python -m perception.run` | D-S 融合，生成并校验工单 | 1 秒内 |
+
+说明：
+
+- 第 5 步耗时较长，请在**独立的 PowerShell 窗口**中运行，避免编辑器或其他进程退出时连带中断训练。只想检查流程是否跑通，可以先运行 `python -m perception.visual.train --smoke`（2,000 张图片、2 轮，权重另存，不影响正式结果）
+- 第 9 步生成的 `processed/fusion/reliability.json` 会被第 10 步自动读取。更换任一模态的模型后，需要重新运行第 9、10 步
+- 听觉默认使用 v2 频谱模型。切换到旧版 v1 自编码器的方法见 [audio/README.md](audio/README.md)
+
+## 4. 推理：只生成工单
+
+已有模型权重（`checkpoints/visual_resnet18.pt`、`checkpoints/audio_spectral_v2.json`）时，不需要重新训练。完成第 1–4 步后，运行第 6、8、9、10 步即可。推理加载本地权重，不需要联网。
+
+输出写入 `perception/data/processed/fusion/`：
+
+| 文件 | 内容 |
+|---|---|
+| `work_orders.json` | 交给协调层的工单（已通过 Schema 与复核规则校验） |
+| `fusion_report.csv` | 每条工单的融合中间量：冲突系数 K、未知质量、信任度、似然度、校准前后的严重度、加权平均对照 |
+| `reliability.json` | 各模态可靠度、分类别可靠度与严重度校准参数 |
+| `ablation.csv` | 消融实验结果 |
+
+确认结果无误后，发布到组内共享目录：
+
+```powershell
+python -m perception.run --out shared/work_orders.json
+```
+
+任一模态仍在使用占位分数时，脚本会拒绝写入 `shared/`；确需发布时加 `--allow-placeholder`。
+
+单独校验某个工单文件：
+
+```powershell
+python -m perception.schema.validate shared/work_orders.json
+```
+
+## 5. 工单字段
+
+| 字段 | 含义 |
+|---|---|
+| `severity` | 融合后“异常”的概率，0–1。D-S 融合的 Pignistic 概率经 Platt 缩放校准，0.5 为异常与正常的判定点。分级：≥ 0.7 高，0.4–0.7 中，< 0.4 低 |
+| `confidence` | `(1 − K) × (1 − 未知质量)`，K 为证据冲突系数。证据互相矛盾或普遍不确定时偏低 |
+| `need_review` | 以下任一情况为 `true`：置信度 < 0.6；只有一种模态的证据；某一模态单独报异常而融合严重度 < 0.5（复核安全网） |
+| `evidence` | 各模态的分数（0–1，越高越异常）与说明；没有该模态证据时为 `null` |
+| `defect_type` | 取自巡检工单（`data/orders.csv`）。视觉模型只识别有无裂缝，不判断缺陷类型 |
+
+## 6. 主要结果
+
+| 模块 | 评估数据 | 主要指标 |
+|---|---|---|
+| 视觉 | SDNET2018 测试集 8,291 张（按原图划分，无泄漏） | 准确率 0.944，F1 0.783，ROC-AUC 0.938，召回率 0.711 |
+| 听觉 v2 | DCASE 2020 风机评估半区 936 段 | 准确率 96.2%，召回率 96.3%，误报率 4.5%，平均 AUC 0.989 |
+| 振动 | KW51 加固前后共 271 天 | 日窗口 AUC 0.996，变化检出准确率 0.993 |
+| 融合 | 模拟三源案例 4,000 个（评估半区） | 准确率 0.995，召回率 0.990 |
+
+融合结果基于模拟的多源案例（假设各模态误差相互独立），不能直接代表现场效果。各项指标的定义、划分方式、消融对比与局限详见 [data/README.md](data/README.md)。
+
+## 7. 复现性
+
+- 随机种子统一为 42（`paths.py`）
+- `requirements.txt` 与 `setup_env.bat` 固定了生成报告结果时的库版本（Python 3.12.9）。在该环境下重跑第 1–4、6–10 步，所有结果文件与原结果逐字节一致
+- 视觉训练（第 5 步）在 GPU 上不保证逐位可复现。要得到与报告完全相同的视觉指标，需要使用同一份 `visual_resnet18.pt`
+- 更换数值库版本可能改变浮点运算的末位
+
+## 8. 常见问题
+
+**`OpenBLAS error: Memory allocation still failed`**
+多个数据加载进程同时为多线程 BLAS 申请内存。训练和评估脚本已在开头把 `OPENBLAS_NUM_THREADS` 等变量设为 1；若在自己的脚本中调用，也请在导入 numpy 之前设置。
+
+**训练中途被终止**
+从编辑器或助手工具启动的训练，会随它们一起退出。请在独立的 PowerShell 窗口中运行训练命令。
+
+**`git push` 失败，或提示不是 Git 仓库**
+确认当前目录是仓库根目录 `TJagent`，而不是 `C:\Windows\system32` 等默认位置。
+
+**`run.py` 拒绝写入 `shared/`**
+仍有模态在使用占位分数。先完成对应模态的评估步骤；确需发布时加 `--allow-placeholder`。
+
+**更换模型后工单结果没有变化**
+融合参数缓存在 `processed/fusion/reliability.json` 中，需要重新运行 `python -m perception.fusion.ablation`。
+
+## 更多文档
+
+- [data/README.md](data/README.md)：数据集、预处理、各模型方法与指标、可靠度标定、消融实验、已知限制
+- [audio/README.md](audio/README.md)：听觉 v1 / v2 对比与版本切换
+- [CHECKLIST.md](CHECKLIST.md)：感知模块任务清单

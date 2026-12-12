@@ -3,7 +3,11 @@
 Checks:
   1. JSON Schema (requires the jsonschema package; skipped with a warning if missing)
   2. Unique order_id
-  3. Review rule: need_review == (confidence < REVIEW_CONFIDENCE or only one modality present)
+  3. Review rule: need_review must be true when confidence < REVIEW_CONFIDENCE, when only one
+     modality is present, or when the fused severity is below 0.5 although a single modality
+     reports "abnormal" (review safety net; detectable from the output when a visual or audio
+     score is >= 0.5). Additional reviews are allowed: the fusion's safety net can also be
+     triggered by a vibration change that is not visible from the rounded score alone.
   4. Optional: facility_id exists in shared/facilities.json, when that file exists
 
 Usage (from the repository root):
@@ -17,6 +21,8 @@ from pathlib import Path
 from perception.paths import SCHEMA_DIR, SHARED_DIR
 
 REVIEW_CONFIDENCE = 0.6
+DECISION_SEVERITY = 0.5
+CLAIM_SCORE = 0.5
 SEVERITY_LEVELS = ((0.7, "high"), (0.4, "medium"), (0.0, "low"))
 
 
@@ -49,11 +55,17 @@ def check_rules(orders) -> list[str]:
 
     for o in orders:
         oid = o.get("order_id", "?")
-        present = [k for k, v in o.get("evidence", {}).items() if v is not None]
-        expected = o.get("confidence", 1) < REVIEW_CONFIDENCE or len(present) == 1
-        if o.get("need_review") != expected:
-            errors.append(f"{oid}: need_review should be {expected} "
-                          f"(confidence={o.get('confidence')}, modalities={len(present)})")
+        evidence = {k: v for k, v in o.get("evidence", {}).items() if v is not None}
+        reasons = []
+        if o.get("confidence", 1) < REVIEW_CONFIDENCE:
+            reasons.append(f"confidence {o.get('confidence')} < {REVIEW_CONFIDENCE}")
+        if len(evidence) == 1:
+            reasons.append("single modality")
+        claims = [m for m in ("visual", "audio") if m in evidence and evidence[m]["score"] >= CLAIM_SCORE]
+        if claims and o.get("severity", 1) < DECISION_SEVERITY:
+            reasons.append(f"{'+'.join(claims)} reports abnormal but severity {o.get('severity')} < {DECISION_SEVERITY}")
+        if reasons and o.get("need_review") is not True:
+            errors.append(f"{oid}: need_review must be true ({'; '.join(reasons)})")
         if known is not None and o.get("facility_id") not in known:
             errors.append(f"{oid}: facility_id {o.get('facility_id')} not in facilities.json")
     return errors

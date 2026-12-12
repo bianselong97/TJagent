@@ -41,8 +41,8 @@ call :install_torch_pkg torchvision torchvision-0.23.0+cu128-cp312-cp312-win_amd
 call :install_torch_pkg torchaudio torchaudio-2.8.0+cu128-cp312-cp312-win_amd64.whl torchaudio==2.8.0+cu128 || goto :fail
 
 echo.
-echo [4/5] Other packages
-call :pip_retry "numpy>=1.26" "scipy>=1.11" "pandas>=2.1" "h5py>=3.10" "scikit-learn>=1.4" "librosa>=0.11" "soundfile>=0.12" "matplotlib>=3.8" "tqdm>=4.66" "jsonschema>=4.21" || goto :fail
+echo [4/5] Other packages (versions pinned as in requirements.txt)
+call :pip_retry "numpy==2.5.5" "scipy==1.18.1" "pandas==3.1.2" "h5py==3.16.0" "scikit-learn==1.10.0" "librosa==1.0.1" "soundfile==0.14.0" "matplotlib==3.11.2" "tqdm==4.70.1" "jsonschema==4.26.0" || goto :fail
 
 echo.
 echo [5/5] Verifying

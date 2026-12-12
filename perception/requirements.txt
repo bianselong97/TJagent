@@ -1,26 +1,29 @@
 --extra-index-url https://download.pytorch.org/whl/cu128
 
+# Exact versions used to produce the reported results (Python 3.12.9).
+# Newer numeric libraries can change the last floating-point digits of outputs.
+
 # Deep learning (CUDA 12.8 build, required for RTX 50 series)
 torch==2.8.0+cu128
 torchvision==0.23.0+cu128
 torchaudio==2.8.0+cu128
 
 # Numerics and data
-numpy>=1.26
-scipy>=1.11
-pandas>=2.1
-h5py>=3.10
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+h5py==3.16.0
 
 # Models and metrics
-scikit-learn>=1.4
+scikit-learn==1.10.0
 
 # Audio features
-librosa>=0.11
-soundfile>=0.12
+librosa==1.0.1
+soundfile==0.14.0
 
 # Plotting
-matplotlib>=3.8
+matplotlib==3.11.2
 
 # Utilities
-tqdm>=4.66
-jsonschema>=4.21
+tqdm==4.70.1
+jsonschema==4.26.0
