@@ -74,8 +74,8 @@ if not errorlevel 1 (
 )
 if exist "%WHEEL_DIR%\%~2" (
     echo       Installing %1 from local wheel: %WHEEL_DIR%\%~2
-    call :pip_retry "%WHEEL_DIR%\%~2"
-    exit /b %errorlevel%
+    call :pip_retry "%WHEEL_DIR%\%~2" || exit /b 1
+    exit /b 0
 )
 echo       Local wheel not found, downloading %1 from the PyTorch index...
 call :pip_retry "%~3" --extra-index-url %TORCH_INDEX%
