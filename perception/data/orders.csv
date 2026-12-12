@@ -1,0 +1,11 @@
+order_id,facility_id,defect_type,description
+W001,B1,crack,伸缩缝附近桥面裂缝
+W002,B1,spalling,护栏底部混凝土剥落
+W003,B2,crack,桥面细微裂缝
+W004,B2,crack,桥面例行巡检
+W005,T1,equipment_noise,3 号风机运行异响
+W006,T1,crack,衬砌纵向裂缝
+W007,T1,water_leakage,拱顶局部渗水，排水泵运行声音异常
+W008,E1,pothole,外侧车道坑槽
+W009,E1,joint_damage,伸缩缝橡胶条局部脱落
+W010,E1,crack,路面细微裂缝

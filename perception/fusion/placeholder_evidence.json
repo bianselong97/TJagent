@@ -1,0 +1,51 @@
+{
+  "_comment": "Placeholder visual/audio evidence copied from the mock work_orders.json. Used only until real model outputs exist.",
+  "visual": {
+    "W001": {
+      "score": 0.65,
+      "note": "伸缩缝附近桥面裂缝，中等程度"
+    },
+    "W002": {
+      "score": 0.55,
+      "note": "护栏底部混凝土剥落，面积较小"
+    },
+    "W003": {
+      "score": 0.3,
+      "note": "桥面细微裂缝"
+    },
+    "W004": {
+      "score": 0.2,
+      "note": "表面未见明显病害"
+    },
+    "W006": {
+      "score": 0.62,
+      "note": "衬砌纵向裂缝"
+    },
+    "W007": {
+      "score": 0.45,
+      "note": "拱顶局部渗水痕迹"
+    },
+    "W008": {
+      "score": 0.82,
+      "note": "外侧车道坑槽，直径约 40 cm"
+    },
+    "W009": {
+      "score": 0.5,
+      "note": "伸缩缝橡胶条局部脱落"
+    },
+    "W010": {
+      "score": 0.22,
+      "note": "路面细微裂缝"
+    }
+  },
+  "audio": {
+    "W005": {
+      "score": 0.88,
+      "note": "3 号风机异响，重建误差显著高于正常样本"
+    },
+    "W007": {
+      "score": 0.5,
+      "note": "排水泵运行声音略异常"
+    }
+  }
+}
