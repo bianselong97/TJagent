@@ -125,6 +125,12 @@ python -m perception.run --out shared/work_orders.json
 python -m perception.schema.validate shared/work_orders.json
 ```
 
+## 可选：V3 实验版
+
+`python -m perception.v3` 在 V2 结果的基础上生成实验版输出，写入独立目录 `processed/v3/`，不影响上述命令和 `shared/`。内容包括：异常概率与严重程度分离的排班分（P × D）、带证据图的离线查看页、冲突 / 缺失 / 干扰压力测试，以及 MATLAB 报告图。说明见 [V3增量说明.md](V3增量说明.md)。
+
+V3 的排班分与附加复核规则会改变 `severity` 和 `need_review` 的含义，**尚未作为正式接口采用**，发布到 `shared/` 前须经组内对齐。
+
 ## 5. 工单字段
 
 | 字段 | 含义 |
@@ -175,3 +181,4 @@ python -m perception.schema.validate shared/work_orders.json
 - [data/README.md](data/README.md)：数据集、预处理、各模型方法与指标、可靠度标定、消融实验、已知限制
 - [audio/README.md](audio/README.md)：听觉 v1 / v2 对比与版本切换
 - [CHECKLIST.md](CHECKLIST.md)：感知模块任务清单
+- [V3增量说明.md](V3增量说明.md)：V3 实验版的方法、结果与边界
