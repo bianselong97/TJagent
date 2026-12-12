@@ -1,0 +1,85 @@
+"""Render the same observations used for fusion. No Internet or browser required."""
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+import numpy as np
+from scipy.signal import stft
+import librosa
+
+INK, TEAL, GOLD = "#163447", "#007e77", "#b45621"
+fonts = {f.name for f in font_manager.fontManager.ttflist}
+plt.rcParams.update({
+    "font.family": next((f for f in ["Microsoft YaHei", "Noto Sans CJK SC", "SimHei",
+                                      "PingFang SC"] if f in fonts), "sans-serif"),
+    "font.size": 10, "axes.unicode_minus": False, "axes.spines.top": False,
+    "axes.spines.right": False, "axes.edgecolor": "#a6babd", "text.color": INK,
+    "axes.labelcolor": INK, "axes.titleweight": "bold", "axes.titlepad": 10,
+    "xtick.color": INK, "ytick.color": INK, "legend.frameon": False
+})
+
+
+def save(fig, path):
+    fig.savefig(path, dpi=130, facecolor="white")
+    plt.close(fig)
+
+
+def visual(payload, path):
+    image, mask, cam = payload
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.65), layout="constrained")
+    for ax, title in zip(axes, ("巡检原图", "Grad-CAM · 裂缝类别响应", f"暗纹候选区 · {mask.mean():.2%}")):
+        ax.imshow(image)
+        ax.set_title(title)
+        ax.set_axis_off()
+    axes[1].imshow(cam, vmin=0, vmax=1, cmap="inferno", alpha=cam*.8)
+    axes[2].imshow(mask, cmap="autumn", vmin=0, vmax=2, alpha=mask*.8)
+    fig.supxlabel("中图按单图最大正响应归一化。右图可能包含阴影和接缝，不能测量真实裂缝宽度。", fontsize=10)
+    save(fig, path)
+
+
+def audio(payload, path):
+    raw, wave, sr, spec, bands = payload
+    path.with_suffix(".wav").write_bytes(raw)
+    fig = plt.figure(figsize=(10, 6.6), layout="constrained")
+    grid = fig.add_gridspec(3, 2, height_ratios=[.65, 1.05, 1.15])
+    top, middle = fig.add_subplot(grid[0, :]), fig.add_subplot(grid[1, :])
+    top.plot(np.arange(len(wave))/sr, wave, color=TEAL, lw=.45)
+    top.set(xlim=(0, 10), ylabel="相对振幅", title="原始波形  /  10 秒")
+    _, t, s = stft(wave, sr, nperseg=1024, noverlap=768)
+    mel = librosa.filters.mel(sr=sr, n_fft=1024, n_mels=96) @ (abs(s)**2)
+    db = librosa.power_to_db(mel, ref=np.max)
+    im = middle.imshow(db, extent=(0, t[-1], 0, 96), origin="lower", aspect="auto",
+                       cmap="magma", vmin=-70, vmax=0)
+    middle.set(xlabel="时间（秒）", ylabel="Mel 频带", title="对数梅尔声谱 · 相对峰值")
+    fig.colorbar(im, ax=middle, label="dB", pad=.01)
+    start = 0
+    for j, band in enumerate(bands):
+        ax = fig.add_subplot(grid[2, j])
+        bins = np.array(band["bins"])
+        offset = spec[start+bins-1] - band["mean"]
+        z = offset / band["std"]
+        ax.bar(range(len(z)), z, color=[GOLD if abs(v)>=3 else TEAL for v in z])
+        ax.axhline(0, color=INK, lw=.9)
+        ax.set_xticks(range(len(z)), [f"{f:.1f}" for f in bins*sr/band["n_fft"]], rotation=30)
+        ax.set(title=f'{band["n_fft"]:,} 点频谱 · 相对正常均值', xlabel="模型选取频点（Hz）", ylabel="标准差倍数")
+        start += band["n_fft"] // 2
+    fig.supxlabel("橙色表示偏离正常均值至少 3 个标准差，仅用于展示。模型按两种分辨率的联合距离评分。", fontsize=10)
+    save(fig, path)
+
+
+def vibration(payload, path):
+    g, modes, change, ev = payload
+    fig, axes = plt.subplots(2, 1, figsize=(10, 5.1), sharex=True, layout="constrained")
+    h = (g.index-g.index[0]).total_seconds()/3600
+    for m, color in zip(modes, [TEAL, "#3476b7", GOLD, "#8a4ba8", "#607339"]):
+        axes[0].plot(h, g["pct_"+m], marker=".", label=m.split("_")[0], color=color)
+    axes[0].axhline(0, color=INK, lw=.7, ls="--")
+    axes[0].set(ylabel="频率偏移（%）", title="温度修正后各阶频率相对基线的变化")
+    axes[0].legend(ncol=5, loc="upper center", bbox_to_anchor=(.5, 0), fontsize=9)
+    axes[1].plot(h, change, color=TEAL, lw=2, marker=".")
+    axes[1].axhline(ev["change_pct"], color=GOLD, ls="--", label=f'中位数 {ev["change_pct"]:.2f}%')
+    axes[1].legend()
+    axes[1].set(ylabel="绝对偏移（%）", xticks=range(0, 24, 2),
+                xlabel=f'{g.index[0]:%Y-%m-%d}  /  小时  ·  有效 {ev["valid_hours"]} 小时',
+                title="每小时显著变化的最大幅度（|z| ≥ 3）")
+    save(fig, path)
