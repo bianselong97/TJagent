@@ -23,7 +23,8 @@ perception/
 ├── visual/                 视觉：数据集、ResNet18 训练与评估
 ├── audio/                  听觉：v2 频谱模型（默认）与 v1 自编码器，详见 audio/README.md
 ├── vibration/              振动：温度修正与证据打分
-├── fusion/                 D-S 证据理论、融合、可靠度标定与消融
+├── fusion/                 D-S 证据理论、融合、可靠度标定、消融与压力测试
+├── evidence/               证据图与离线工单查看页
 ├── schema/                 work_orders.json 的 JSON Schema 与校验脚本
 └── checkpoints/            模型权重（不入库，训练后生成）
 ```
@@ -91,12 +92,15 @@ python -m perception.data.verify_raw
 | 8 | `python -m perception.audio.score` | 听觉测试集评估与工单证据 | 约 5 秒 |
 | 9 | `python -m perception.fusion.ablation` | 标定各模态可靠度与融合参数，运行消融实验 | 数秒 |
 | 10 | `python -m perception.run` | D-S 融合，生成并校验工单 | 1 秒内 |
+| 11 | `python -m perception.fusion.stress` | 冲突、缺失与干扰压力测试 | 约 20 秒 |
+| 12 | `python -m perception.evidence` | 绘制每条工单的证据图，生成离线查看页 | 约 10 秒 |
 
 说明：
 
 - 第 5 步耗时较长，请在**独立的 PowerShell 窗口**中运行，避免编辑器或其他进程退出时连带中断训练。只想检查流程是否跑通，可以先运行 `python -m perception.visual.train --smoke`（2,000 张图片、2 轮，权重另存，不影响正式结果）
 - 第 9 步生成的 `processed/fusion/reliability.json` 会被第 10 步自动读取。更换任一模态的模型后，需要重新运行第 9、10 步
 - 听觉默认使用 v2 频谱模型。切换到旧版 v1 自编码器的方法见 [audio/README.md](audio/README.md)
+- 第 11、12 步在 CPU 上重新推理所用样本，不修改工单，也不重新拟合任何参数
 
 ## 4. 推理：只生成工单
 
@@ -125,11 +129,26 @@ python -m perception.run --out shared/work_orders.json
 python -m perception.schema.validate shared/work_orders.json
 ```
 
-## 可选：V3 实验版
+### 证据查看页与压力测试
 
-`python -m perception.v3` 在 V2 结果的基础上生成实验版输出，写入独立目录 `processed/v3/`，不影响上述命令和 `shared/`。内容包括：异常概率与严重程度分离的排班分（P × D）、带证据图的离线查看页、冲突 / 缺失 / 干扰压力测试，以及 MATLAB 报告图。说明见 [V3增量说明.md](V3增量说明.md)。
+第 11、12 步的输出：
 
-V3 的排班分与附加复核规则会改变 `severity` 和 `need_review` 的含义，**尚未作为正式接口采用**，发布到 `shared/` 前须经组内对齐。
+| 文件 | 内容 |
+|---|---|
+| `processed/evidence/index.html` | 离线工单查看页：严重度、置信度、复核原因、融合依据，以及每个来源的证据图（双击打开，无需联网） |
+| `processed/evidence/<工单>/` | 证据图。视觉：原图、Grad-CAM、暗纹候选区；听觉：波形、对数梅尔声谱、模型频点偏差，附原始 WAV；振动：温度修正后的分阶频移与逐小时变化幅度 |
+| `processed/fusion/robustness.csv` | 20 组压力测试：8 种三源状态组合、8 种来源缺失、4 种信号干扰 |
+| `processed/fusion/stress_samples.csv` | 压力测试所用样本及其干扰前后的分数 |
+
+压力测试只从消融实验的评估半区抽样（视听各正常 64、异常 64 条，振动 136 个日窗口），按与工单相同的规则判定：严重度 ≥ 0.5 为异常，复核条件见下节。干扰为图像高斯模糊（半径 3 像素）、音频白噪声（信噪比 10 dB）、振动屏蔽前 12 小时。
+
+可选的 MATLAB 报告图（R2025b 验证，无需工具箱），在仓库根目录执行：
+
+```matlab
+addpath('perception/fusion'); plot_figures
+```
+
+输出 `processed/fusion/figures/` 下的 `01_severity`、`02_conflict`、`03_robustness`（PNG 与矢量 PDF）。
 
 ## 5. 工单字段
 
@@ -181,4 +200,3 @@ V3 的排班分与附加复核规则会改变 `severity` 和 `need_review` 的�
 - [data/README.md](data/README.md)：数据集、预处理、各模型方法与指标、可靠度标定、消融实验、已知限制
 - [audio/README.md](audio/README.md)：听觉 v1 / v2 对比与版本切换
 - [CHECKLIST.md](CHECKLIST.md)：感知模块任务清单
-- [V3增量说明.md](V3增量说明.md)：V3 实验版的方法、结果与边界

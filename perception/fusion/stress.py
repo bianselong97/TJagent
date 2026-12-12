@@ -1,14 +1,27 @@
-"""Paired stress tests. No fitting. Only the original evaluation halves are sampled."""
+"""Paired stress tests of the fusion policy: modality conflicts, missing sources, disturbed signals.
+
+No fitting. Samples come only from the evaluation halves used by fusion/ablation.py, and
+every decision uses the calibrated policy in reliability.json and the same rules as the
+work orders (abnormal when severity >= 0.5; review from fuse_evidence).
+
+    python -m perception.fusion.stress   # -> data/processed/fusion/robustness.csv, stress_samples.csv
+
+Images and audio are re-scored on the CPU, with Gaussian blur (radius 3 px) and white
+noise (10 dB SNR) for the disturbed variants; vibration masks the first 12 hours of a day.
+"""
 from itertools import product
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from perception.fusion.ablation import visual_pool, audio_pool
-from perception.fusion.fuse import MODALITIES
+from perception.evidence.sensors import Sensors
+from perception.fusion.ablation import audio_pool, visual_pool
+from perception.fusion.fuse import DECISION_SEVERITY, MODALITIES, fuse_evidence, load_policy
 from perception.paths import PROCESSED_DIR, SEED
-from .risk import assess
+from perception.schema.validate import severity_level
+
+FUSION_DIR = PROCESSED_DIR / "fusion"
 
 
 def samples():
@@ -53,15 +66,17 @@ def observations(sensors):
 
 
 def summarize(cases, policy):
+    """Detection, review and severity counts; cases without any evidence are abstentions."""
     tp = fp = tn = fn = review = missed = high = unknown = 0
     for y, items in cases:
-        r = assess(items, policy)
-        review += int(r["need_review"])
-        high += int(r["level"] == "high")
-        if r["probability"] is None:
+        if not items:
             unknown += 1
+            review += 1
             continue
-        pred = r["probability"] >= .5
+        r = fuse_evidence(items, policy)
+        review += int(r["need_review"])
+        high += int(severity_level(round(r["severity"], 2)) == "high")
+        pred = r["severity"] >= DECISION_SEVERITY
         tp += int(pred and y)
         tn += int(not pred and not y)
         fp += int(pred and not y)
@@ -69,9 +84,9 @@ def summarize(cases, policy):
         missed += int(y and not pred and not r["need_review"])
     n = tp + fp + tn + fn + unknown
     return dict(n=n, tp=tp, tn=tn, fp=fp, fn=fn, abstain=unknown, review=review,
-                missed_without_review=missed, high=high, review_rate=review/n,
-                recall=tp/(tp+fn) if tp+fn else None, fpr=fp/(fp+tn) if fp+tn else None,
-                accuracy=(tp+tn)/(n-unknown) if n>unknown else None)
+                missed_without_review=missed, high=high, review_rate=review / n,
+                recall=tp / (tp + fn) if tp + fn else None, fpr=fp / (fp + tn) if fp + tn else None,
+                accuracy=(tp + tn) / (n - unknown) if n > unknown else None)
 
 
 def run(sensors, policy, out: Path):
@@ -79,7 +94,7 @@ def run(sensors, policy, out: Path):
     manifest = [dict(source=m, label=y, reference=ref, clean=x["score"],
                      disturbed=d["score"] if d else None)
                 for (m, y), pool in pools.items() for ref, x, d in pool]
-    pd.DataFrame(manifest).to_csv(out / "samples.csv", index=False)
+    pd.DataFrame(manifest).to_csv(out / "stress_samples.csv", index=False)
     rng = np.random.default_rng(SEED + 2)
     rows = []
 
@@ -109,3 +124,14 @@ def run(sensors, policy, out: Path):
     results.to_csv(out / "robustness.csv", index=False, float_format="%.6f")
     print(results.to_string(index=False))
     return rows
+
+
+def main() -> None:
+    policy = load_policy()
+    if policy.source != "calibrated":
+        raise RuntimeError("Run python -m perception.fusion.ablation first")
+    run(Sensors(), policy, FUSION_DIR)
+
+
+if __name__ == "__main__":
+    main()
