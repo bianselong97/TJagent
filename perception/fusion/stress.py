@@ -2,7 +2,9 @@
 
 No fitting. Samples come only from the evaluation halves used by fusion/ablation.py, and
 every decision uses the calibrated policy in reliability.json and the same rules as the
-work orders (abnormal when severity >= 0.5; review from fuse_evidence).
+work orders: abnormal when the anomaly probability P >= 0.5, review and severity (P x D)
+from fuse.assess. Defect-type review is not applied (the simulated cases have no
+inspection description).
 
     python -m perception.fusion.stress   # -> data/processed/fusion/robustness.csv, stress_samples.csv
 
@@ -17,7 +19,7 @@ import pandas as pd
 
 from perception.evidence.sensors import Sensors
 from perception.fusion.ablation import audio_pool, visual_pool
-from perception.fusion.fuse import DECISION_SEVERITY, MODALITIES, fuse_evidence, load_policy
+from perception.fusion.fuse import DECISION_SEVERITY, MODALITIES, assess, load_policy
 from perception.paths import PROCESSED_DIR, SEED
 from perception.schema.validate import severity_level
 
@@ -73,10 +75,10 @@ def summarize(cases, policy):
             unknown += 1
             review += 1
             continue
-        r = fuse_evidence(items, policy)
+        r = assess(items, policy)
         review += int(r["need_review"])
         high += int(severity_level(round(r["severity"], 2)) == "high")
-        pred = r["severity"] >= DECISION_SEVERITY
+        pred = r["probability"] >= DECISION_SEVERITY
         tp += int(pred and y)
         tn += int(not pred and not y)
         fp += int(pred and not y)

@@ -3,12 +3,20 @@
     "order_id": "W001",
     "facility_id": "B1",
     "defect_type": "crack",
-    "severity": 0.76,
-    "confidence": 0.82,
+    "severity": 0.83,
+    "confidence": 0.99,
     "evidence": {
-      "visual": {"score": 0.65, "note": "伸缩缝附近桥面裂缝，中等程度"},
+      "visual": {
+        "score": 1.0,
+        "note": "桥面图像检出明显裂缝（裂缝概率 1.00）",
+        "figure": "evidence/W001/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.80, "note": "一阶频率较基线下降约 3%"}
+      "vibration": {
+        "score": 0.88,
+        "note": "f9（扭转）频率较温度修正基线 -4.2%（z=-49），共 5 阶模态显著变化",
+        "figure": "evidence/W001/vibration.png"
+      }
     },
     "need_review": false
   },
@@ -16,25 +24,41 @@
     "order_id": "W002",
     "facility_id": "B1",
     "defect_type": "spalling",
-    "severity": 0.53,
-    "confidence": 0.74,
+    "severity": 0.4,
+    "confidence": 0.97,
     "evidence": {
-      "visual": {"score": 0.55, "note": "护栏底部混凝土剥落，面积较小"},
+      "visual": {
+        "score": 1.0,
+        "note": "桥面图像检出明显裂缝（裂缝概率 1.00）",
+        "figure": "evidence/W002/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.50, "note": "RMS 略高于基线"}
+      "vibration": {
+        "score": 0.36,
+        "note": "f9（扭转）频率较温度修正基线 -2.1%（z=-25）",
+        "figure": "evidence/W002/vibration.png"
+      }
     },
-    "need_review": false
+    "need_review": true
   },
   {
     "order_id": "W003",
     "facility_id": "B2",
     "defect_type": "crack",
-    "severity": 0.28,
-    "confidence": 0.78,
+    "severity": 0.0,
+    "confidence": 0.92,
     "evidence": {
-      "visual": {"score": 0.30, "note": "桥面细微裂缝"},
+      "visual": {
+        "score": 0.04,
+        "note": "桥面图像未检出裂缝（裂缝概率 0.04）",
+        "figure": "evidence/W003/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.25, "note": "频率与 RMS 均在基线范围内"}
+      "vibration": {
+        "score": 0.05,
+        "note": "各阶模态频率均在温度修正基线范围内",
+        "figure": "evidence/W003/vibration.png"
+      }
     },
     "need_review": false
   },
@@ -42,12 +66,20 @@
     "order_id": "W004",
     "facility_id": "B2",
     "defect_type": "crack",
-    "severity": 0.58,
-    "confidence": 0.45,
+    "severity": 0.94,
+    "confidence": 0.47,
     "evidence": {
-      "visual": {"score": 0.20, "note": "表面未见明显病害"},
+      "visual": {
+        "score": 0.05,
+        "note": "桥面图像未检出裂缝（裂缝概率 0.05）",
+        "figure": "evidence/W004/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.85, "note": "一阶频率明显下降，与视觉结果冲突"}
+      "vibration": {
+        "score": 0.93,
+        "note": "f9（扭转）频率较温度修正基线 -4.7%（z=-56），共 5 阶模态显著变化",
+        "figure": "evidence/W004/vibration.png"
+      }
     },
     "need_review": true
   },
@@ -55,11 +87,15 @@
     "order_id": "W005",
     "facility_id": "T1",
     "defect_type": "equipment_noise",
-    "severity": 0.80,
-    "confidence": 0.55,
+    "severity": 1.0,
+    "confidence": 0.95,
     "evidence": {
       "visual": null,
-      "audio": {"score": 0.88, "note": "3 号风机异响，重建误差显著高于正常样本"},
+      "audio": {
+        "score": 0.99,
+        "note": "风机特征频率的能量分布明显偏离正常基线，疑似设备异常",
+        "figure": "evidence/W005/audio.png"
+      },
       "vibration": null
     },
     "need_review": true
@@ -68,10 +104,14 @@
     "order_id": "W006",
     "facility_id": "T1",
     "defect_type": "crack",
-    "severity": 0.60,
-    "confidence": 0.58,
+    "severity": 0.55,
+    "confidence": 0.95,
     "evidence": {
-      "visual": {"score": 0.62, "note": "衬砌纵向裂缝"},
+      "visual": {
+        "score": 1.0,
+        "note": "墙体图像检出明显裂缝（裂缝概率 1.00）",
+        "figure": "evidence/W006/visual.png"
+      },
       "audio": null,
       "vibration": null
     },
@@ -81,51 +121,83 @@
     "order_id": "W007",
     "facility_id": "T1",
     "defect_type": "water_leakage",
-    "severity": 0.47,
-    "confidence": 0.70,
+    "severity": 0.04,
+    "confidence": 0.77,
     "evidence": {
-      "visual": {"score": 0.45, "note": "拱顶局部渗水痕迹"},
-      "audio": {"score": 0.50, "note": "排水泵运行声音略异常"},
+      "visual": {
+        "score": 0.02,
+        "note": "墙体图像未检出裂缝（裂缝概率 0.02）",
+        "figure": "evidence/W007/visual.png"
+      },
+      "audio": {
+        "score": 0.37,
+        "note": "运行声音略偏离正常基线",
+        "figure": "evidence/W007/audio.png"
+      },
       "vibration": null
     },
-    "need_review": false
+    "need_review": true
   },
   {
     "order_id": "W008",
     "facility_id": "E1",
     "defect_type": "pothole",
-    "severity": 0.78,
-    "confidence": 0.80,
+    "severity": 1.0,
+    "confidence": 0.96,
     "evidence": {
-      "visual": {"score": 0.82, "note": "外侧车道坑槽，直径约 40 cm"},
+      "visual": {
+        "score": 0.99,
+        "note": "路面图像检出明显裂缝（裂缝概率 0.99）",
+        "figure": "evidence/W008/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.70, "note": "车辆通过时局部冲击响应增大"}
+      "vibration": {
+        "score": 0.39,
+        "note": "f6（整体竖向）频率较温度修正基线 +2.1%（z=+14），共 3 阶模态显著变化",
+        "figure": "evidence/W008/vibration.png"
+      }
     },
-    "need_review": false
+    "need_review": true
   },
   {
     "order_id": "W009",
     "facility_id": "E1",
     "defect_type": "joint_damage",
-    "severity": 0.48,
-    "confidence": 0.76,
+    "severity": 0.4,
+    "confidence": 0.97,
     "evidence": {
-      "visual": {"score": 0.50, "note": "伸缩缝橡胶条局部脱落"},
+      "visual": {
+        "score": 1.0,
+        "note": "路面图像检出明显裂缝（裂缝概率 1.00）",
+        "figure": "evidence/W009/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.45, "note": "伸缩缝处振动略高于基线"}
+      "vibration": {
+        "score": 0.36,
+        "note": "f6（整体竖向）频率较温度修正基线 +2.0%（z=+14），共 3 阶模态显著变化",
+        "figure": "evidence/W009/vibration.png"
+      }
     },
-    "need_review": false
+    "need_review": true
   },
   {
     "order_id": "W010",
     "facility_id": "E1",
     "defect_type": "crack",
-    "severity": 0.20,
-    "confidence": 0.80,
+    "severity": 0.0,
+    "confidence": 0.95,
     "evidence": {
-      "visual": {"score": 0.22, "note": "路面细微裂缝"},
+      "visual": {
+        "score": 0.0,
+        "note": "路面图像未检出裂缝（裂缝概率 0.00）",
+        "figure": "evidence/W010/visual.png"
+      },
       "audio": null,
-      "vibration": {"score": 0.18, "note": "频率与 RMS 均在基线范围内"}
+      "vibration": {
+        "score": 0.05,
+        "note": "各阶模态频率均在温度修正基线范围内",
+        "figure": "evidence/W010/vibration.png"
+      }
     },
     "need_review": false
   }

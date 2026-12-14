@@ -18,7 +18,7 @@ Nothing here is tuned on the test clips.
 Outputs in data/processed/audio/:
     audio_metrics.json       AUC and pAUC (max FPR 0.1) per machine, score distribution
     test_scores.csv          per test clip: error, u (normalised deviation), score
-    audio_evidence.json      {order_id: {"score", "note"}} for fusion
+    audio_evidence.json      {order_id: {"score", "u", "note"}} for fusion; u is the magnitude proxy
 
 Usage (from the repository root):
     python -m perception.audio.score
@@ -166,7 +166,7 @@ def main() -> None:
         if r["sample_ref"] not in by_file:
             raise ValueError(f"{r['order_id']}: {r['sample_ref']} is not a test clip")
         s, uu = by_file[r["sample_ref"]]
-        evidence[r["order_id"]] = {"score": round(s, 2), "note": describe(uu, version)}
+        evidence[r["order_id"]] = {"score": round(s, 2), "u": round(uu, 4), "note": describe(uu, version)}
         print(f"  {r['order_id']}: score={s:.2f}  u={uu:.2f}  {r['sample_ref']}  {evidence[r['order_id']]['note']}")
     out = AUDIO_DIR / "audio_evidence.json"
     out.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")

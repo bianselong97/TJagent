@@ -20,10 +20,27 @@ fusion/ablation.py using only the calibration half of each modality's test data:
   * severity calibration (Platt scaling of the D-S pignistic probability), so
     that severity 0.5 is the decision point between normal and abnormal;
   * review safety net: an order is also reviewed when any modality claims
-    "abnormal" but the fused severity is below 0.5.
+    "abnormal" but the fused anomaly probability is below 0.5.
 
 Without the calibration file the assumed symmetric reliabilities are used and
-the severity is the uncalibrated pignistic probability.
+the anomaly probability is the uncalibrated pignistic probability.
+
+Severity separates "how sure" from "how much":
+
+    severity = P x D
+
+P is the calibrated anomaly probability above. D in [0, 1] is the largest
+magnitude proxy among the available sources, each divided by an anchor at which
+it counts as full magnitude (DEGREE_ANCHORS): dark-structure share of the image
+(only when the crack score reaches 0.5), the audio deviation u, and the
+temperature-corrected frequency change of the bridge. The anchors are course
+demonstration values; no damage-grade labels exist to fit them, so detection
+accuracy is not a severity accuracy.
+
+An order is reviewed (assess) when any of these holds: a single source; fusion
+confidence below 0.6; a source claims "abnormal" while P < 0.5 (safety net) or
+while the rounded severity < 0.5; P >= 0.5 with zero magnitude; or the inspected
+defect type is outside what the detectors can recognise (LIMITATIONS).
 """
 
 import csv
@@ -44,6 +61,18 @@ RELIABILITY_PATH = PROCESSED_DIR / "fusion" / "reliability.json"
 REVIEW_CONFIDENCE = 0.6
 DECISION_SEVERITY = 0.5
 CLAIM_SCORE = 0.5  # a visual / audio score at or above this counts as an "abnormal" claim
+
+# Magnitude proxies: evidence key and the value counted as full magnitude (D = 1).
+DEGREE_ANCHORS = {"visual": ("dark_fraction", 0.05), "audio": ("u", 2.0), "vibration": ("change_pct", 5.0)}
+MEASURE_KEYS = tuple(key for key, _ in DEGREE_ANCHORS.values())
+
+# Defect types the detectors cannot confirm directly; such orders are always reviewed.
+LIMITATIONS = {
+    "spalling": "裂缝分类器无法确认剥落，须核对现场记录",
+    "pothole": "裂缝分类器无法确认坑槽，须核对路面记录",
+    "joint_damage": "裂缝分类器无法确认伸缩缝损伤，须检查接缝",
+    "water_leakage": "无渗水专用检测，风机样本代替泵声，须核查渗水及排水设备",
+}
 PLACEHOLDER_TAG = "[占位] "
 
 
@@ -86,15 +115,56 @@ def fuse_evidence(items: dict[str, dict], policy: FusionPolicy) -> dict:
                               policy.reliability_normal[m])
               for m, it in items.items()]
     combined, k = combine_all(masses)
-    severity = calibrate_severity(combined.pignistic, policy.platt)
+    probability = calibrate_severity(combined.pignistic, policy.platt)
     confidence = (1.0 - k) * (1.0 - combined.theta)
     claimed = [m for m, it in items.items() if claims_abnormal(m, it)]
-    safety = policy.safety_net and severity < DECISION_SEVERITY and bool(claimed)
+    safety = policy.safety_net and probability < DECISION_SEVERITY and bool(claimed)
     review = confidence < REVIEW_CONFIDENCE or len(items) == 1 or safety
-    return {"pignistic": combined.pignistic, "severity": severity, "confidence": confidence,
+    return {"pignistic": combined.pignistic, "probability": probability, "confidence": confidence,
             "conflict": k, "ignorance": combined.theta, "belief": combined.belief,
             "plausibility": combined.plausibility, "need_review": review, "safety_net": safety,
             "claimed_abnormal": claimed}
+
+
+def degree(modality: str, item: dict) -> float | None:
+    """Magnitude proxy in [0, 1], or None when the evidence carries no measurement."""
+    key, anchor = DEGREE_ANCHORS[modality]
+    value = item.get(key)
+    if value is None:
+        return None
+    if not math.isfinite(value):
+        raise ValueError(f"{modality}: invalid {key} {value}")
+    if modality == "visual" and item["score"] < CLAIM_SCORE:
+        return 0.0  # dark texture without a crack signal is background
+    return min(1.0, max(0.0, value / anchor))
+
+
+def assess(items: dict[str, dict], policy: FusionPolicy, limitations=()) -> dict:
+    """Fuse, then derive severity = P x D and the review reasons."""
+    f = fuse_evidence(items, policy)
+    p = f["probability"]
+    degrees = {m: degree(m, it) for m, it in items.items()}
+    known = [d for d in degrees.values() if d is not None]
+    reasons = list(limitations)
+    if known:
+        d = max(known)
+        severity = p * d
+    else:
+        d = None
+        severity = p
+        reasons.append("缺少程度量，严重度暂按异常概率给出")
+    if len(items) == 1:
+        reasons.append("仅单一来源，需补充证据")
+    if f["confidence"] < REVIEW_CONFIDENCE:
+        reasons.append("融合置信度低于 0.60")
+    if f["safety_net"]:
+        reasons.append("有来源报警，但融合异常概率低于 0.50")
+    if round(severity, 2) < DECISION_SEVERITY and any(it["score"] >= CLAIM_SCORE for it in items.values()):
+        reasons.append("有来源报警，但严重度低于 0.50，需核查程度")
+    if p >= DECISION_SEVERITY and d == 0:
+        reasons.append("异常信号缺少有效程度量，优先核查")
+    return {**f, "degrees": degrees, "degree": d, "severity": severity,
+            "need_review": bool(reasons), "reasons": reasons}
 
 
 def load_policy() -> FusionPolicy:
@@ -121,8 +191,13 @@ class OrderFusion:
     defect_type: str
     evidence: dict = field(default_factory=dict)  # modality -> {"score", "note"} | None
     supports_normal: dict = field(default_factory=dict)  # modality -> bool
+    measures: dict = field(default_factory=dict)  # modality -> {measure key: value}
     sources: dict = field(default_factory=dict)   # modality -> "real" | "placeholder" | "missing"
-    severity: float = 0.0
+    severity: float = 0.0       # P x D, rounded as exported
+    probability: float = 0.0    # calibrated anomaly probability P
+    degree: float | None = None  # magnitude proxy D
+    degrees: dict = field(default_factory=dict)
+    reasons: list = field(default_factory=list)
     pignistic: float = 0.0
     confidence: float = 0.0
     need_review: bool = False
@@ -183,9 +258,11 @@ def fuse_order(order: OrderFusion, policy: FusionPolicy) -> OrderFusion:
     present = order.present()
     if not present:
         raise ValueError(f"{order.order_id}: no evidence available from any modality")
-    items = {m: {"score": order.evidence[m]["score"], "supports_normal": order.supports_normal.get(m, True)}
+    items = {m: {"score": order.evidence[m]["score"], "supports_normal": order.supports_normal.get(m, True),
+                 **order.measures.get(m, {})}
              for m in present}
-    r = fuse_evidence(items, policy)
+    limits = [LIMITATIONS[order.defect_type]] if order.defect_type in LIMITATIONS else []
+    r = assess(items, policy, limits)
 
     order.pignistic = r["pignistic"]
     order.conflict = r["conflict"]
@@ -193,6 +270,10 @@ def fuse_order(order: OrderFusion, policy: FusionPolicy) -> OrderFusion:
     order.belief = r["belief"]
     order.plausibility = r["plausibility"]
     order.severity = round(r["severity"], 2)
+    order.probability = r["probability"]
+    order.degree = r["degree"]
+    order.degrees = r["degrees"]
+    order.reasons = r["reasons"]
     order.confidence = round(r["confidence"], 2)
     order.need_review = r["need_review"]
     order.safety_net = r["safety_net"]
@@ -219,5 +300,7 @@ def fuse_all() -> tuple[list[OrderFusion], dict[str, str]]:
             order.sources[m] = kind[m] if ev is not None else "missing"
             if ev is not None and m == "vibration" and "change_pct" in ev:
                 order.supports_normal[m] = ev["change_pct"] == 0.0
+            if ev is not None:
+                order.measures[m] = {k: float(ev[k]) for k in MEASURE_KEYS if k in ev}
         results.append(fuse_order(order, policy))
     return results, kind

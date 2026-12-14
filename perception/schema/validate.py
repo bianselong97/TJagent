@@ -4,11 +4,12 @@ Checks:
   1. JSON Schema (requires the jsonschema package; skipped with a warning if missing)
   2. Unique order_id
   3. Review rule: need_review must be true when confidence < REVIEW_CONFIDENCE, when only one
-     modality is present, or when the fused severity is below 0.5 although a single modality
-     reports "abnormal" (review safety net; detectable from the output when a visual or audio
-     score is >= 0.5). Additional reviews are allowed: the fusion's safety net can also be
-     triggered by a vibration change that is not visible from the rounded score alone.
+     modality is present, or when the severity is below 0.5 although a visual or audio score
+     is >= 0.5. Additional reviews are allowed: the fusion also reviews orders for reasons that
+     are not visible from the output alone (defect types the detectors cannot confirm, a
+     vibration change, an anomaly without measurable magnitude).
   4. Optional: facility_id exists in shared/facilities.json, when that file exists
+  5. Every evidence "figure" path exists, relative to the folder of the work-order file
 
 Usage (from the repository root):
     python -m perception.schema.validate [path/to/work_orders.json]
@@ -42,7 +43,8 @@ def check_schema(orders) -> list[str]:
             for e in validator.iter_errors(orders)]
 
 
-def check_rules(orders) -> list[str]:
+def check_rules(orders, base: Path | None = None) -> list[str]:
+    """base: folder of the work-order file, used to resolve evidence figure paths."""
     errors = []
     ids = [o.get("order_id") for o in orders]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
@@ -66,6 +68,10 @@ def check_rules(orders) -> list[str]:
             reasons.append(f"{'+'.join(claims)} reports abnormal but severity {o.get('severity')} < {DECISION_SEVERITY}")
         if reasons and o.get("need_review") is not True:
             errors.append(f"{oid}: need_review must be true ({'; '.join(reasons)})")
+        for m, item in evidence.items():
+            figure = item.get("figure")
+            if figure and base is not None and not (base / figure).is_file():
+                errors.append(f"{oid}: {m} figure {figure} not found")
         if known is not None and o.get("facility_id") not in known:
             errors.append(f"{oid}: facility_id {o.get('facility_id')} not in facilities.json")
     return errors
@@ -74,7 +80,7 @@ def check_rules(orders) -> list[str]:
 def main() -> int:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else SHARED_DIR / "work_orders.json"
     orders = json.loads(path.read_text(encoding="utf-8"))
-    errors = check_schema(orders) + check_rules(orders)
+    errors = check_schema(orders) + check_rules(orders, path.parent)
 
     for o in orders:
         present = "+".join(k for k, v in o["evidence"].items() if v is not None)

@@ -68,8 +68,6 @@ py -3.12 -m venv .venv
 | 振动 | KW51 | `trackedmodes.zip`、`matlab-functions.zip`、`readme.txt` | 13 MB | https://zenodo.org/records/3745914 | `perception/data/raw/vibration/kw51/` |
 | 听觉 | DCASE 2020 Task 2 开发集（风机） | `dev_data_fan.zip` | 1.35 GB | https://zenodo.org/records/3678171 | `perception/data/raw/audio/dcase2020_fan/` |
 
-压缩包无需手动解压。放好后校验大小和 MD5：
-
 ```powershell
 python -m perception.data.verify_raw
 ```
@@ -91,20 +89,20 @@ python -m perception.data.verify_raw
 | 7 | `python -m perception.audio.train` | 拟合 v2 风机频谱模型 | 约 10 秒 |
 | 8 | `python -m perception.audio.score` | 听觉测试集评估与工单证据 | 约 5 秒 |
 | 9 | `python -m perception.fusion.ablation` | 标定各模态可靠度与融合参数，运行消融实验 | 数秒 |
-| 10 | `python -m perception.run` | D-S 融合，生成并校验工单 | 1 秒内 |
-| 11 | `python -m perception.fusion.stress` | 冲突、缺失与干扰压力测试 | 约 20 秒 |
-| 12 | `python -m perception.evidence` | 绘制每条工单的证据图，生成离线查看页 | 约 10 秒 |
+| 10 | `python -m perception.fusion.stress` | 冲突、缺失与干扰压力测试 | 约 20 秒 |
+| 11 | `python -m perception.evidence` | 绘制每条工单的证据图 | 约 10 秒 |
+| 12 | `python -m perception.run` | D-S 融合与严重度计算，生成并校验工单，附证据图与离线查看页 | 1 秒内 |
 
 说明：
 
 - 第 5 步耗时较长，请在**独立的 PowerShell 窗口**中运行，避免编辑器或其他进程退出时连带中断训练。只想检查流程是否跑通，可以先运行 `python -m perception.visual.train --smoke`（2,000 张图片、2 轮，权重另存，不影响正式结果）
-- 第 9 步生成的 `processed/fusion/reliability.json` 会被第 10 步自动读取。更换任一模态的模型后，需要重新运行第 9、10 步
+- 第 9 步生成的 `processed/fusion/reliability.json` 会被第 10、12 步自动读取。更换任一模态的模型后，需要重新运行第 9–12 步
 - 听觉默认使用 v2 频谱模型。切换到旧版 v1 自编码器的方法见 [audio/README.md](audio/README.md)
-- 第 11、12 步在 CPU 上重新推理所用样本，不修改工单，也不重新拟合任何参数
+- 第 10、11 步在 CPU 上重新推理所用样本，不重新拟合任何参数。跳过第 11 步时，第 12 步照常生成工单，只是不附证据图
 
 ## 4. 推理：只生成工单
 
-已有模型权重（`checkpoints/visual_resnet18.pt`、`checkpoints/audio_spectral_v2.json`）时，不需要重新训练。完成第 1–4 步后，运行第 6、8、9、10 步即可。推理加载本地权重，不需要联网。
+已有模型权重（`checkpoints/visual_resnet18.pt`、`checkpoints/audio_spectral_v2.json`）时，不需要重新训练。完成第 1–4 步后，运行第 6、8–12 步即可。推理加载本地权重，不需要联网。
 
 输出写入 `perception/data/processed/fusion/`：
 
@@ -115,7 +113,7 @@ python -m perception.data.verify_raw
 | `reliability.json` | 各模态可靠度、分类别可靠度与严重度校准参数 |
 | `ablation.csv` | 消融实验结果 |
 
-确认结果无误后，发布到组内共享目录：
+确认结果无误后，发布到组内共享目录（同时复制证据图并生成 `shared/evidence/index.html`；证据图缺失时拒绝发布，可加 `--no-figures` 跳过）：
 
 ```powershell
 python -m perception.run --out shared/work_orders.json
@@ -131,16 +129,16 @@ python -m perception.schema.validate shared/work_orders.json
 
 ### 证据查看页与压力测试
 
-第 11、12 步的输出：
+第 10–12 步的附加输出（与 `work_orders.json` 同在 `processed/fusion/` 下）：
 
 | 文件 | 内容 |
 |---|---|
-| `processed/evidence/index.html` | 离线工单查看页：严重度、置信度、复核原因、融合依据，以及每个来源的证据图（双击打开，无需联网） |
-| `processed/evidence/<工单>/` | 证据图。视觉：原图、Grad-CAM、暗纹候选区；听觉：波形、对数梅尔声谱、模型频点偏差，附原始 WAV；振动：温度修正后的分阶频移与逐小时变化幅度 |
-| `processed/fusion/robustness.csv` | 20 组压力测试：8 种三源状态组合、8 种来源缺失、4 种信号干扰 |
-| `processed/fusion/stress_samples.csv` | 压力测试所用样本及其干扰前后的分数 |
+| `evidence/index.html` | 离线工单查看页：异常概率、程度、严重度、置信度、复核原因、融合依据，以及每个来源的证据图（双击打开，无需联网） |
+| `evidence/<工单>/<模态>.png` | 证据图。视觉：原图、Grad-CAM、暗纹候选区；听觉：波形、对数梅尔声谱、模型频点偏差，附原始 WAV；振动：温度修正后的分阶频移与逐小时变化幅度 |
+| `robustness.csv` | 20 组压力测试：8 种三源状态组合、8 种来源缺失、4 种信号干扰 |
+| `stress_samples.csv` | 压力测试所用样本及其干扰前后的分数 |
 
-压力测试只从消融实验的评估半区抽样（视听各正常 64、异常 64 条，振动 136 个日窗口），按与工单相同的规则判定：严重度 ≥ 0.5 为异常，复核条件见下节。干扰为图像高斯模糊（半径 3 像素）、音频白噪声（信噪比 10 dB）、振动屏蔽前 12 小时。
+压力测试只从消融实验的评估半区抽样（视听各正常 64、异常 64 条，振动 136 个日窗口），按与工单相同的规则判定：异常概率 P ≥ 0.5 为检出，复核条件见下节（病害类型一条除外，模拟案例没有巡检描述）。干扰为图像高斯模糊（半径 3 像素）、音频白噪声（信噪比 10 dB）、振动屏蔽前 12 小时。
 
 可选的 MATLAB 报告图（R2025b 验证，无需工具箱），在仓库根目录执行：
 
@@ -154,10 +152,10 @@ addpath('perception/fusion'); plot_figures
 
 | 字段 | 含义 |
 |---|---|
-| `severity` | 融合后“异常”的概率，0–1。D-S 融合的 Pignistic 概率经 Platt 缩放校准，0.5 为异常与正常的判定点。分级：≥ 0.7 高，0.4–0.7 中，< 0.4 低 |
+| `severity` | 严重度 = 异常概率 P × 程度 D，0–1。P：D-S 融合的 Pignistic 概率经 Platt 缩放校准，0.5 为异常与正常的判定点。D：各来源程度量的最大值，满分参考值为暗纹面积占比 5%、听觉偏离 u = 2、频率变化 5%（课程演示假设，未经损伤标定）。分级：≥ 0.7 高，0.4–0.7 中，< 0.4 低 |
 | `confidence` | `(1 − K) × (1 − 未知质量)`，K 为证据冲突系数。证据互相矛盾或普遍不确定时偏低 |
-| `need_review` | 以下任一情况为 `true`：置信度 < 0.6；只有一种模态的证据；某一模态单独报异常而融合严重度 < 0.5（复核安全网） |
-| `evidence` | 各模态的分数（0–1，越高越异常）与说明；没有该模态证据时为 `null` |
+| `need_review` | 以下任一情况为 `true`：置信度 < 0.6；只有一种模态的证据；有来源报警（分数 ≥ 0.5）而异常概率或严重度 < 0.5；判为异常但程度为 0；巡检病害超出模型直接识别范围（剥落、坑槽、伸缩缝损伤、渗水）。复核原因见 `fusion_report.csv` 与查看页 |
+| `evidence` | 各模态的分数（0–1，越高越异常）、说明与证据图路径 `figure`（相对工单文件所在目录）；没有该模态证据时为 `null` |
 | `defect_type` | 取自巡检工单（`data/orders.csv`）。视觉模型只识别有无裂缝，不判断缺陷类型 |
 
 ## 6. 主要结果
@@ -174,7 +172,7 @@ addpath('perception/fusion'); plot_figures
 ## 7. 复现性
 
 - 随机种子统一为 42（`paths.py`）
-- `requirements.txt` 与 `setup_env.bat` 固定了生成报告结果时的库版本（Python 3.12.9）。在该环境下重跑第 1–4、6–10 步，所有结果文件与原结果逐字节一致
+- `requirements.txt` 与 `setup_env.bat` 固定了生成报告结果时的库版本（Python 3.12.9）。在该环境下重跑第 1–4、6–9 步，所有结果文件与原结果逐字节一致
 - 视觉训练（第 5 步）在 GPU 上不保证逐位可复现。要得到与报告完全相同的视觉指标，需要使用同一份 `visual_resnet18.pt`
 - 更换数值库版本可能改变浮点运算的末位
 
@@ -199,4 +197,5 @@ addpath('perception/fusion'); plot_figures
 
 - [data/README.md](data/README.md)：数据集、预处理、各模型方法与指标、可靠度标定、消融实验、已知限制
 - [audio/README.md](audio/README.md)：听觉 v1 / v2 对比与版本切换
+- [../数据接口对齐说明.md](../数据接口对齐说明.md)：与协调、前端的接口约定与待办
 - [CHECKLIST.md](CHECKLIST.md)：感知模块任务清单

@@ -11,9 +11,9 @@
 - [x] 确认 `work_orders.json` 字段与取值范围（`severity`、`confidence` 取 0–1；缺失模态填 `null`）
 - [x] 确认严重度分级阈值（≥ 0.7 高，0.4–0.7 中，< 0.4 低）
 - [x] 确认复核触发条件（`confidence` < 0.6 或仅单一模态证据）
-- [ ] 拿到 `facilities.json`（协调维护），确定设施 ID 与类型（暂定 T1、B1、B2、E1）
+- [ ] 拿到 `facilities.json`（协调维护），确定设施 ID 与类型：前端分支 `codex/ui-demo` 中的 T1、B1、B2、E1 与工单一致，待合并到 `main`
 - [x] 确定三类数据集：视觉 SDNET2018、振动 KW51、听觉 DCASE 2020 Task 2 风机（源自 MIMII）
-- [ ] 待对齐：前端是否需要证据图（缩略图、频谱图、声谱图）；如需要，在 `evidence.<modality>` 中增加可选字段 `figure`（相对路径）
+- [x] 前端需要证据图与离线查看页：`evidence.<modality>.figure`（相对工单文件），图片与 `evidence/index.html` 随工单发布
 - [x] 交出一份假数据版 `work_orders.json`（8–10 条），供协调与前端先行开发
 
 ## 1. 数据准备（第 14 周前半）
@@ -70,9 +70,9 @@
 
 - [x] 基线方法：加权平均；缺失模态时按剩余权重重新归一化（`fusion/fuse.py`，结果见 `fusion_report.csv`）
 - [x] 主方法：D-S 证据理论（识别框架 {异常, 正常}，`score` 按模态可靠度折扣为基本概率分配，`fusion/ds.py`，测试 `fusion/test_ds.py`）
-- [x] `severity`：融合后“异常”的 Pignistic 概率，经 Platt 缩放校准（参数在标定半区拟合），0.5 为判定点
+- [x] `severity`：异常概率 P × 程度 D。P 为融合 Pignistic 概率经 Platt 缩放校准（参数在标定半区拟合），0.5 为判定点
 - [x] `confidence`：(1 − K) × (1 − 剩余未知质量)，K 为 D-S 冲突系数
-- [x] `need_review`：confidence < 0.6、仅单一模态，或任一模态单独报异常而融合 severity < 0.5（复核安全网）
+- [x] `need_review`：confidence < 0.6、仅单一模态、有来源报警而 P 或 severity < 0.5、异常但程度为 0、病害超出识别范围
 - [x] `defect_type`：以巡检工单为准（`data/orders.csv`），视觉分数只代表裂缝证据强度（待组内确认）
 - [x] v2 已重跑可靠度标定和消融。对称可靠度为视觉 0.892、听觉 0.950、振动 0.950。当前融合使用分类别可靠度，听觉异常 0.950、正常 0.941（`fusion/ablation.py` → `reliability.json`）
 - [x] 消融实验：在评估半区上模拟 4 种模态组合、各 4000 个案例，对比单模态、加权平均（假设 / 标定权重）、D-S（假设 / 标定可靠度 / 标定 + 语义对齐），结果见 `ablation.csv`
@@ -85,13 +85,13 @@
 ## 4. 输出与接口（第 15 周中期检查前）
 
 - [x] 在仓库根目录用一条命令生成结果：`python -m perception.run --out shared/work_orders.json`（仍有占位证据时拒绝写入 `shared/`，需加 `--allow-placeholder`）
-- [ ] 输出 8–10 条工单，覆盖三类设施与高 / 中 / 低三个等级：**当前缺少“中”级**。severity 经 Platt 校准后趋向两端（W004 0.58 → 0.99，W005 0.45 → 1.00），10 条工单只有高、低两级。提案：severity 改为“异常概率 × 程度代理”，高 / 中 / 低为 4 / 3 / 3 条，同时增加复核条件，会改变接口含义，待组内商定（实现保存在分支 `feature/perception-v3`）
+- [x] 输出 10 条工单，覆盖三类设施与高 / 中 / 低三个等级：经组内确认，severity 改为异常概率 × 程度，高 / 中 / 低 4 / 3 / 3 条，7 条复核
 - [x] 编写 JSON Schema 与校验脚本（`schema/validate.py`，含复核规则检查）
 - [x] 输出时自动调用校验（Schema 与复核规则不通过则不写文件）
 - [x] 固定随机种子，重复运行结果一致：从数据预处理到工单输出（视觉训练除外）重跑后 24 个结果文件中 22 个逐字节一致；其余 2 个（温度修正系数与图）是库版本升级前生成的，仅在浮点末位不同，当前环境下重复运行一致，已在 `requirements.txt` 固定版本
-- [ ] 若对齐了证据图：同步生成图片并写入 `figure` 路径
+- [x] 同步生成证据图并写入 `figure` 路径，发布前校验图片存在
 - [x] `requirements.txt` 列出依赖及版本（GPU 环境已装好，CUDA 可用）
-- [ ] 与协调完成第一次联调：真实 `work_orders.json` → 协调 → 前端，三方确认能跑通
+- [ ] 与协调完成第一次联调：真实 `work_orders.json` 已发布到 `shared/`，对齐要求见仓库根目录 `数据接口对齐说明.md`；前端测试除 48 小时一项（待协调按新工单重排）外均通过
 
 ## 5. 交付材料（第 16 周周一前）
 

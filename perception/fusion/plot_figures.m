@@ -11,23 +11,24 @@ if ~isfolder(dest), mkdir(dest); end
 R = readtable(fullfile(folder,'fusion_report.csv'),'TextType','string');
 T = readtable(fullfile(folder,'robustness.csv'),'TextType','string');
 ids = cellstr(R.order_id); n = numel(ids);
-A = [R.pignistic R.severity_ds R.confidence];
+A = [R.probability R.degree R.severity];
+A(isnan(A)) = 0;
 teal = [0.015 0.47 0.45]; ink = [0.08 0.20 0.28]; orange = [0.78 0.32 0.14];
 blue = [0.24 0.45 0.69]; gold = [0.87 0.62 0.22];
 f = canvas();
 ax = axes(f,'Position',[.085 .16 .865 .67]);
 bars = bar(ax,1:n,A,.86,'EdgeColor','none');
-bars(1).FaceColor = [0.65 0.77 0.79]; bars(2).FaceColor = teal; bars(3).FaceColor = blue;
+bars(1).FaceColor = blue; bars(2).FaceColor = [0.65 0.77 0.79]; bars(3).FaceColor = teal;
 set(ax,'XTick',1:n,'XTickLabel',ids,'YTick',0:.2:1,'YGrid','on');
 ylim(ax,[0 1.12]); xlim(ax,[.45 n+.55]); ylabel(ax,'归一化分数');
 yline(ax,.7,'--','Color',orange,'LineWidth',1.3);
 yline(ax,.4,'--','Color',[.55 .4 .1],'LineWidth',1.3);
-text(ax,bars(2).XEndPoints, A(:,2)+.043,compose('%.2f',A(:,2)), ...
+text(ax,bars(3).XEndPoints, A(:,3)+.043,compose('%.2f',A(:,3)), ...
     'HorizontalAlignment','center','FontWeight','bold','Color',teal,'FontSize',10);
-legend(ax,bars,{'BetP（校准前）','严重度','置信度'},'Orientation','horizontal', ...
+legend(ax,bars,{'异常概率 P','程度 D','严重度 P × D'},'Orientation','horizontal', ...
     'Box','off','Location','northoutside','FontSize',12);
-heading(f,'01    工单严重度   /   融合输出',ink);
-foot(f,'虚拟设施的 10 条工单   ·   虚线标出严重度 0.40 和 0.70 的分级界线   ·   置信度低于 0.60 时进入复核');
+heading(f,'01    工单严重度   /   异常概率与程度',ink);
+foot(f,'虚拟设施的 10 条工单   ·   虚线标出严重度 0.40 和 0.70 的分级界线   ·   程度参考值未按实测损伤标定');
 saveplot(f,dest,'01_severity');
 
 f = canvas();
@@ -49,7 +50,7 @@ for i=1:7
 end
 legend(ax,b,{'已检出（含待复核）','漏检但进入复核','漏检且未复核（右侧数字）'},...
     'Box','off','Location','northoutside','Orientation','horizontal','FontSize',12);
-foot(f,'每组有放回抽取 1,000 例   ·   任一来源异常记为阳性   ·   按严重度 ≥ 0.50 判为检出   ·   全正常组见结果表');
+foot(f,'每组有放回抽取 1,000 例   ·   任一来源异常记为阳性   ·   按异常概率 P ≥ 0.50 判为检出   ·   全正常组见结果表');
 saveplot(f,dest,'02_conflict');
 
 f = canvas();

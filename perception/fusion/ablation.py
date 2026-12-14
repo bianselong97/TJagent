@@ -208,7 +208,7 @@ def main() -> None:
             rows.append({"pattern": name, "method": label, **evaluate(y, s)})
         for label, policy in variants:
             fused = [fuse_evidence(c, policy) for c in cases]
-            sev = np.array([f["severity"] for f in fused])
+            sev = np.array([f["probability"] for f in fused])
             review = np.array([f["need_review"] for f in fused])
             rows.append({"pattern": name, "method": label, **evaluate(y, sev, review)})
 

@@ -1,33 +1,37 @@
-"""python -m unittest -v perception.evidence.test_evidence (run python -m perception.evidence first)."""
+"""python -m unittest -v perception.evidence.test_evidence (run perception.evidence and perception.run first)."""
 
 import json
 import unittest
 
-from perception.evidence.__main__ import OUT_DIR
 from perception.fusion.fuse import MODALITIES
 from perception.paths import PROCESSED_DIR
 
-ORDERS = PROCESSED_DIR / "fusion" / "work_orders.json"
+FOLDER = PROCESSED_DIR / "fusion"
+ORDERS = FOLDER / "work_orders.json"
+VIEWER = FOLDER / "evidence" / "index.html"
 
 
-@unittest.skipUnless((OUT_DIR / "index.html").exists(), "run python -m perception.evidence first")
+@unittest.skipUnless(VIEWER.exists(), "run python -m perception.evidence and python -m perception.run first")
 class ViewerTest(unittest.TestCase):
     def test_every_evidence_item_has_a_figure(self):
         orders = json.loads(ORDERS.read_text(encoding="utf-8"))
-        page = (OUT_DIR / "index.html").read_text(encoding="utf-8")
+        page = VIEWER.read_text(encoding="utf-8")
         for order in orders:
             oid = order["order_id"]
             self.assertIn(f'id="{oid}"', page)
             for m in MODALITIES:
-                if order["evidence"][m] is None:
+                item = order["evidence"][m]
+                if item is None:
                     continue
-                figure = OUT_DIR / oid / f"{m}.png"
+                self.assertEqual(item["figure"], f"evidence/{oid}/{m}.png")
+                figure = FOLDER / item["figure"]
                 self.assertGreater(figure.stat().st_size, 1000)
+                self.assertIn(f'src="{oid}/{m}.png"', page)
                 if m == "audio":
                     self.assertGreater(figure.with_suffix(".wav").stat().st_size, 1000)
 
     def test_page_is_offline(self):
-        page = (OUT_DIR / "index.html").read_text(encoding="utf-8")
+        page = VIEWER.read_text(encoding="utf-8")
         for token in ('src="http', "src='http", 'href="http', "fetch("):
             self.assertNotIn(token, page)
 

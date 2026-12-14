@@ -7,7 +7,8 @@ metrics and the note text; fusion consumes the probability itself.
 Outputs in data/processed/visual/:
     visual_metrics.json      test metrics (overall and per surface), calibration
     test_predictions.csv     per-image probability
-    visual_evidence.json     {order_id: {"score", "note"}} for fusion
+    visual_evidence.json     {order_id: {"score", "dark_fraction", "note"}} for fusion;
+                             dark_fraction (share of dark structures) is the magnitude proxy
 
 Usage (from the repository root):
     python -m perception.visual.score
@@ -31,6 +32,7 @@ from sklearn.metrics import (average_precision_score, balanced_accuracy_score, c
 from torch.utils.data import DataLoader
 
 from perception.paths import CHECKPOINT_DIR, DATA_DIR, PROCESSED_DIR
+from perception.visual.dark import dark_fraction
 from perception.visual.dataset import SURFACE_CN, SDNETDataset, eval_transform, load_index
 from perception.visual.model import META_PATH, WEIGHTS_PATH, load_checkpoint, predict_logits
 
@@ -134,7 +136,8 @@ def main() -> None:
             raise ValueError(f"{r['order_id']}: {ref} is not in the test split")
         prob = float(by_path[ref])
         surface = SURFACE_FROM_DIR[ref.split("/")[0]]
-        evidence[r["order_id"]] = {"score": round(prob, 2), "note": describe(prob, threshold, surface)}
+        evidence[r["order_id"]] = {"score": round(prob, 2), "dark_fraction": round(dark_fraction(ref), 6),
+                                   "note": describe(prob, threshold, surface)}
         print(f"  {r['order_id']}: score={prob:.2f}  {ref}  {evidence[r['order_id']]['note']}")
 
     out = VIS_DIR / f"visual_evidence{suffix}.json"

@@ -12,28 +12,14 @@ import numpy as np
 import soundfile as sf
 import torch
 from PIL import ImageFilter
-from scipy import ndimage
 
 from perception.audio import spectral
 from perception.audio.score import score_from_u
 from perception.paths import PROCESSED_DIR
 from perception.vibration.score import hourly_change, load_hourly, window_evidence
+from perception.visual.dark import dark_regions
 from perception.visual.dataset import eval_transform, load_image
 from perception.visual.model import load_checkpoint
-
-
-def dark_regions(image):
-    """Connected dark structures on an SDNET crop, shown next to Grad-CAM.
-
-    Display aid only: shadows and joints also respond, and it does not measure crack width.
-    """
-    x = np.asarray(image.convert("L").resize((256, 256)), dtype=float) / 255
-    x = ndimage.gaussian_filter(x, 1)
-    d = ndimage.grey_closing(x, size=(13, 13)) - x
-    med = np.median(d)
-    threshold = max(.06, med + 4 * 1.4826 * np.median(abs(d - med)))
-    labels, _ = ndimage.label(d > threshold, structure=np.ones((3, 3)))
-    return (labels > 0) & (np.bincount(labels.ravel())[labels] > 80)
 
 
 class Sensors:
@@ -52,6 +38,7 @@ class Sensors:
         image = load_image(path)
         if blur:
             image = image.filter(ImageFilter.GaussianBlur(radius=blur))
+        mask = dark_regions(image)
         with torch.no_grad():
             x = self.transform(image).unsqueeze(0)
             for layer in list(self.net.children())[:-2]:
@@ -59,14 +46,14 @@ class Sensors:
         x.requires_grad_(True)
         logit = self.net.fc(self.net.avgpool(x).flatten(1)).squeeze()
         score = torch.sigmoid(logit.detach() / self.meta["temperature"]).item()
-        entry = dict(score=round(score, 2), supports_normal=True)
+        entry = dict(score=round(score, 2), dark_fraction=float(mask.mean()), supports_normal=True)
         if not draw:
             return entry
         grad = torch.autograd.grad(logit, x)[0]
         cam = (x.detach() * grad.mean((2, 3), keepdim=True)).sum(1).relu()
         cam = torch.nn.functional.interpolate(cam[:, None], (256, 256), mode="bilinear",
                                               align_corners=False)[0, 0].numpy()
-        return entry, (image, dark_regions(image), cam / max(float(cam.max()), 1e-8))
+        return entry, (image, mask, cam / max(float(cam.max()), 1e-8))
 
     def sound(self, file, machine, *, rng=None, draw=False):
         with zipfile.ZipFile(spectral.ZIP_PATH) as z:

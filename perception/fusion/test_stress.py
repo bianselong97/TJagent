@@ -17,8 +17,12 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual((r["review"], r["abstain"], r["accuracy"], r["recall"]), (2, 2, None, None))
 
     def test_counts(self):
-        abnormal = {m: dict(score=.95, supports_normal=m != "vibration") for m in ("visual", "audio", "vibration")}
-        normal = {m: dict(score=.02, supports_normal=True) for m in ("visual", "audio", "vibration")}
+        abnormal = dict(visual=dict(score=.95, dark_fraction=.06, supports_normal=True),
+                        audio=dict(score=.95, u=3.0, supports_normal=True),
+                        vibration=dict(score=.95, change_pct=6.0, supports_normal=False))
+        normal = dict(visual=dict(score=.02, dark_fraction=0., supports_normal=True),
+                      audio=dict(score=.02, u=0., supports_normal=True),
+                      vibration=dict(score=.02, change_pct=0., supports_normal=True))
         r = summarize([(True, abnormal), (False, normal), (True, normal)], self.policy)
         self.assertEqual((r["tp"], r["tn"], r["fn"], r["fp"]), (1, 1, 1, 0))
         self.assertEqual(r["missed_without_review"], 1)
