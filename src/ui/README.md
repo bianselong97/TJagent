@@ -12,7 +12,7 @@ python -m perception.serve
 
 浏览器会打开 http://127.0.0.1:8765 。页面必须通过这个服务打开，直接双击 `index.html` 无法读取数据。
 
-没有识别模型的电脑也能使用排班、复核和工单 JSON 导入；上传照片、录音和振动表需要先按 [perception/README.md](../../perception/README.md) 准备环境和模型。
+没有识别模型的电脑也能使用排班、复核和工单 JSON 导入；上传照片、录音、敲击回波和振动数据需要先按 [perception/README.md](../../perception/README.md) 准备环境和模型。
 
 ## 数据来源
 

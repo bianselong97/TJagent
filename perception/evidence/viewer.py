@@ -12,6 +12,7 @@ from perception.fusion.fuse import DEGREE_ANCHORS, MODALITIES, claims_abnormal
 from perception.schema.validate import severity_level
 
 NAMES = {"visual": "视觉", "audio": "听觉", "vibration": "振动"}
+DETECTOR = {**NAMES, "impact_echo": "敲击回波", "bearing": "轴承振动"}
 LEVEL = {"high": "高", "medium": "中", "low": "低"}
 
 
@@ -47,7 +48,7 @@ def experiments(rows) -> str:
 def render(folder: Path, results, descriptions, samples, policy, stress_rows) -> None:
     nav, cards = [], []
     counts = Counter(severity_level(r.severity) for r in results)
-    anchors = "、".join(f"{NAMES[m]} {key} = {anchor:g}" for m, (key, anchor) in DEGREE_ANCHORS.items())
+    anchors = "、".join(f"{DETECTOR[m]} {key} = {anchor:g}" for m, (key, anchor) in DEGREE_ANCHORS.items())
     for r in results:
         oid, level = r.order_id, severity_level(r.severity)
         nav.append(f"""<button class="ticket" data-id="{oid}"><span><b>{oid}</b>
@@ -55,7 +56,8 @@ def render(folder: Path, results, descriptions, samples, policy, stress_rows) ->
           <em class="{level}">{LEVEL[level]} {r.severity:.2f}</em></button>""")
         tabs, panels, detail = [], [], []
         for m in MODALITIES:
-            name, item = NAMES[m], r.evidence.get(m)
+            item, source = r.evidence.get(m), r.detectors.get(m, m)
+            name = DETECTOR[source]
             figure = folder / oid / f"{m}.png"
             if item is None or not figure.exists():
                 tabs.append(f'<button disabled>{name}　未接入</button>')
@@ -68,11 +70,11 @@ def render(folder: Path, results, descriptions, samples, policy, stress_rows) ->
              <img loading="lazy" alt="{oid} {name}证据图" src="{oid}/{m}.png">{player}
              <small>样本　{escape(samples.get((oid, m), ''))}</small></section>""")
             supports_normal = r.supports_normal.get(m, True)
-            claim = claims_abnormal(m, {"score": item["score"], "supports_normal": supports_normal})
-            rn = policy.reliability_normal[m] if supports_normal or not policy.aligned else 0
+            claim = claims_abnormal(m, r.item(m))
+            rn = policy.reliability_normal[source] if supports_normal or not policy.aligned else 0
             d = r.degrees.get(m)
             detail.append(f"""<tr><td>{name}</td><td>{item['score']:.2f}</td><td>{'是' if claim else '否'}</td>
-             <td>{policy.reliability_abnormal[m]:.3f}</td><td>{rn:.3f}</td><td>{'—' if d is None else f'{d:.3f}'}</td></tr>""")
+             <td>{policy.reliability_abnormal[source]:.3f}</td><td>{rn:.3f}</td><td>{'—' if d is None else f'{d:.3f}'}</td></tr>""")
         status = "待复核" if r.need_review else "未触发复核"
         notes = "；".join(r.reasons) or "当前证据未触发复核规则。"
         degree = "—" if r.degree is None else f"{r.degree:.2f}"
@@ -90,7 +92,7 @@ def render(folder: Path, results, descriptions, samples, policy, stress_rows) ->
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             {''.join(detail)}</table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：{anchors}（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article>""")
+            <p>程度满分参考值：{anchors}（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article>""")
     totals = "　".join(f"{title} {counts[level]}" for level, title in LEVEL.items())
     stress = experiments(stress_rows) if stress_rows else "<p>尚未运行 python -m perception.fusion.stress。</p>"
     page = Path(__file__).with_name("viewer.html").read_text(encoding="utf8")

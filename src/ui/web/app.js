@@ -17,6 +17,9 @@ const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, {type: {tunnel: "隧�
 const {cases: CASES, pair_test: PAIR_TEST} = SAMPLES;              // perception.fusion.compare: real test samples
 const DEFECT = {crack: "裂缝", spalling: "剥落", equipment_noise: "风机异响", water_leakage: "渗水", pothole: "坑槽", joint_damage: "伸缩缝损伤"};
 const MODS = {visual: "图像", audio: "声音", vibration: "振动"};
+// What the evidence of a work order (interface format) was measured with. Sound on concrete is impact echo; vibration in the tunnel is a fan bearing.
+const isFan = r => ["equipment_noise", "water_leakage"].includes(r.defect_type);
+const srcName = (r, m) => m === "audio" && !isFan(r) ? "敲击回波" : m === "vibration" && isFan(r) ? "轴承振动" : MODS[m];
 const INDIRECT = {spalling: "裂缝模型不能确认剥落，需要核对现场记录。", pothole: "裂缝模型不能确认坑槽，需要核对路面记录。",
   joint_damage: "裂缝模型不能确认伸缩缝损伤，需要检查接缝。", water_leakage: "目前没有渗水专用检测，需要现场检查渗水和排水设备。"};
 // Work orders carry need_review without a reason, so it is derived from the rules in 数据接口对齐说明.md
@@ -25,7 +28,7 @@ function reviewReason(r) {
   if (r.confidence < .6 && Math.max(...score) - Math.min(...score) >= .5)
     return ["证据互相矛盾", `${ev.map(m => r.evidence[m].note).join("；")}。各来源结论不一致，置信度只有 ${r.confidence.toFixed(2)}，低于 0.60。`];
   if (INDIRECT[r.defect_type]) return ["病害超出识别范围", INDIRECT[r.defect_type]];
-  if (ev.length === 1) return ["只有一个来源", `只有${MODS[ev[0]]}一个来源，需要补充证据。`];
+  if (ev.length === 1) return ["只有一个来源", `只有${srcName(r, ev[0])}一个来源，需要补充证据。`];
   if (r.confidence < .6) return ["置信度不足", `置信度只有 ${r.confidence.toFixed(2)}，低于 0.60。`];
   return ["程度需要核查", "有来源报警，但严重度不高，需要核查。"];
 }
@@ -53,7 +56,7 @@ function resetOrders() {
 // media: figures of uploaded orders; published orders point to files below shared/
 const figure = (o, m) => o.ev[m]?.figure && "/shared/" + o.ev[m].figure;
 const media = (o, m) => o.media ? o.media[m] : figure(o, m);
-const sound = o => o.media ? o.media.wav : figure(o, "audio")?.replace(/\.png$/, ".wav");
+const sound = o => !isFan(o.raw) ? null : o.media ? o.media.wav : figure(o, "audio")?.replace(/\.png$/, ".wav");
 
 /* ---------- calendar: night n is the evening of START + n, work runs 00:00-05:00 the next morning ---------- */
 const WEEK = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -157,7 +160,7 @@ function scoreBars(o, notes) {
   return Object.entries(MODS).flatMap(([m, t]) => {
     const s = o.ev[m] ? o.ev[m].score : null, fill = el("b");
     fill.style.width = (s || 0) * 100 + "%";
-    const bar = el("div", {className: "score"}, t, el("i", {}, fill), s === null ? "缺失" : s.toFixed(2));
+    const bar = el("div", {className: "score"}, o.ev[m] ? srcName(o.raw, m) : t, el("i", {}, fill), s === null ? "缺失" : s.toFixed(2));
     return notes && s !== null ? [bar, el("p", {className: "note", textContent: o.ev[m].note})] : [bar];
   });
 }
@@ -370,17 +373,17 @@ function drawDetail(o) {
     btn("询问排班理由", () => { show("chat"); send(`${o.id} 为什么这样排？`); }));
 
   const seg = el("div", {className: "seg"}, ...Object.entries(MODS).map(([m, t]) => {
-    const b = el("button", {type: "button", textContent: o.ev[m] ? t : t + "（缺失）", disabled: !o.ev[m], onclick() { mod = m; drawDetail(o); }});
+    const b = el("button", {type: "button", textContent: o.ev[m] ? srcName(o.raw, m) : t + "（缺失）", disabled: !o.ev[m], onclick() { mod = m; drawDetail(o); }});
     b.setAttribute("aria-pressed", m === mod);
     return b;
   }));
-  const title = `${o.id} ${MODS[mod]}证据`;
+  const title = `${o.id} ${srcName(o.raw, mod)}证据`;
   const fig = el("figure", {}, el("button", {type: "button", className: "shot", title: "点击放大", onclick() {
     zoom(media(o, mod), title);
   }}, el("img", {src: media(o, mod) || "", alt: title})));
   if (!media(o, mod)) fig.replaceChildren(el("div", {className: "empty", textContent: "导入的文件没有附带证据图"}));
   if (mod === "audio" && sound(o)) fig.prepend(el("audio", {controls: true, src: sound(o)}));
-  fig.append(el("figcaption", {}, o.ev[mod].note + (!o.media && o.raw.defect_type === "water_leakage" && mod === "audio" ? "（用风机样本代替水泵声）" : ""), " ", el("span", {className: "hint", textContent: media(o, mod) ? "点击图片可放大" : ""})));
+  fig.append(el("figcaption", {}, o.ev[mod].note + (!o.media && o.raw.defect_type === "water_leakage" && mod !== "visual" ? "（用风机样本代替排水泵）" : ""), " ", el("span", {className: "hint", textContent: media(o, mod) ? "点击图片可放大" : ""})));
 
   const rows = [["严重度", o.sev.toFixed(2)], ["置信度", o.conf.toFixed(2)], ["当前排班", whereOf(o)],
     ["处理期限", {high: "48 小时内", mid: "7 天内", low: "可不排入本周"}[level(o)]]];
@@ -578,7 +581,7 @@ async function handle(raw) {
   return help("这条指令暂不支持。目前支持五类：");
 }
 function help(text) {
-  bot(P(text), UL(["上传照片、录音、振动表或工单 JSON，识别后自动更新排班", "增加约束并重排，例如“周三晚上桥 1 不能封道”", "解释某张工单，例如“W004 为什么要复核？”", "列出全部需要复核的工单", "比较同一场景的严重程度，例如“隧道 1 哪个更严重？”或“微小裂缝和明显异响哪个更严重？”"]));
+  bot(P(text), UL(["上传照片、录音、敲击回波、振动数据或工单 JSON，识别后自动更新排班", "增加约束并重排，例如“周三晚上桥 1 不能封道”", "解释某张工单，例如“W004 为什么要复核？”", "列出全部需要复核的工单", "比较同一场景的严重程度，例如“隧道 1 哪个更严重？”或“微小裂缝和明显异响哪个更严重？”"]));
 }
 
 /* ---------- actions ---------- */
@@ -719,8 +722,9 @@ function undoAll() {
 }
 
 /* ---------- uploads ---------- */
-const TYPES = {jpg: "visual", jpeg: "visual", png: "visual", bmp: "visual", wav: "audio", csv: "vibration", json: "orders"};
-const MAX_FILE = 15 * 1024 * 1024, MAX_ORDERS = 16, TYPE_NAME = {...MODS, orders: "工单"};
+const TYPES = {jpg: "visual", jpeg: "visual", png: "visual", bmp: "visual", wav: "audio", csv: "vibration", txt: "impact_echo", mat: "bearing", json: "orders"};
+const MOD_OF = {impact_echo: "audio", bearing: "vibration"};       // evidence source -> modality, when they differ
+const MAX_FILE = 15 * 1024 * 1024, MAX_ORDERS = 16, TYPE_NAME = {...MODS, impact_echo: "敲击回波", bearing: "轴承振动", orders: "工单"};
 let queued = [];
 const typeOf = f => TYPES[f.name.split(".").pop().toLowerCase()];
 const readUrl = f => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(f); });
@@ -735,7 +739,7 @@ function drawFiles() {
 }
 function pickFiles(list) {
   for (const f of list) {
-    if (!typeOf(f)) toast(`不支持 ${f.name}。可以上传 jpg、png、bmp、wav、csv 和 json。`);
+    if (!typeOf(f)) toast(`不支持 ${f.name}。可以上传 jpg、png、bmp、wav、csv、txt、mat 和 json。`);
     else if (f.size > MAX_FILE) toast(`${f.name} 超过 15 MB`);
     else if (queued.some(q => typeOf(q) === typeOf(f))) toast(`一次只能上传一个${TYPE_NAME[typeOf(f)]}文件`);
     else queued.push(f);
@@ -865,28 +869,30 @@ async function perceive(files, to) {
   const again = more => () => run(() => perceive(files, {...to, ...more}));
   const service = await health();
   if (service === "down") return bot(P("本机服务没有响应，请检查服务窗口是否还开着，然后刷新页面。"));
-  if (service === "none") return bot(P("这台电脑没有载入识别模型，暂时不能识别照片、录音和振动表。"),
+  if (service === "none") return bot(P("这台电脑没有载入识别模型，暂时不能识别照片、录音和振动数据。"),
     P("请按 perception/README.md 配置环境并准备模型权重，再重新启动服务。工单 JSON 不需要模型，可以直接上传。"));
+  const fanKinds = kinds.filter(k => k === "audio" || k === "bearing"), hasFan = fanKinds.length > 0;
   if (!to.order && !to.fac) {
-    if (kinds.includes("audio")) to = {...to, fac: "T1"};          // the fan model only applies to the tunnel
+    if (hasFan) to = {...to, fac: "T1"};                           // the fan models only apply to the tunnel
     else if (kinds.includes("visual")) return bot(P(`${names} 属于哪处设施？将为它新建工单。`),
       choices(Object.keys(FAC).filter(f => f !== "T1" || !kinds.includes("vibration")).map(f => [FAC[f].name, again({fac: f})])),
       P("如果要补充到已有工单，请上传时写上编号，例如“W006”。"));
   }
-  if (!to.order && kinds.length === 1 && kinds[0] === "vibration") {
-    const at = ORDERS.filter(o => o.fac !== "T1" && !o.imported && (!to.fac || o.fac === to.fac));
-    return bot(P("振动数据反映整座桥的状态，需要补充到一张桥梁工单。选择哪一张？"), choices(at.map(o => [`${o.id} ${FAC[o.fac].name}`, again({order: o.id})])));
+  if (!to.order && !hasFan && !kinds.includes("visual")) {
+    const bridge = kinds.includes("vibration");
+    const at = ORDERS.filter(o => (bridge ? o.fac !== "T1" : !isFan(o.raw)) && !o.imported && (!to.fac || o.fac === to.fac));
+    return bot(P(`${bridge ? "振动数据反映整座桥的状态，需要补充到一张桥梁工单。" : "敲击回波用来核实混凝土内部，需要补充到一张已有的工单。"}选择哪一张？`), choices(at.map(o => [`${o.id} ${FAC[o.fac].name}`, again({order: o.id})])));
   }
   if (kinds.includes("audio") && !to.fan) {
     const m = files[kinds.indexOf("audio")].name.match(/id_?(\d\d)/i);
     if (m && ["00", "02", "04", "06"].includes(m[1])) to = {...to, fan: m[1]};
     else return bot(P("这段录音来自哪台风机？模型要和同一台风机的正常声音比较。"), choices(["00", "02", "04", "06"].map(i => [`风机 ${i}`, again({fan: i})])));
   }
-  if (!to.order && !room(kinds.includes("audio") && kinds.length > 1 ? 2 : 1)) return;
+  if (!to.order && !room(hasFan && fanKinds.length < kinds.length ? 2 : 1)) return;
 
   const id = session, target = to.order && byId[to.order];
   const step = await steps("读取上传文件", JSON.stringify({type: "perceive", files: files.map(f => f.name), ...(to.order ? {order: to.order} : {facility: to.fac}), ...(to.fan ? {fan: to.fan} : {})}));
-  await step(`识别文件类型：${kinds.map(k => MODS[k]).join("、")}`);
+  await step(`识别文件类型：${kinds.map(k => TYPE_NAME[k]).join("、")}`);
   let urls, reply;
   try {
     urls = await Promise.all(files.map(readUrl));
@@ -905,14 +911,14 @@ async function perceive(files, to) {
     const r = x.record, old = byId[r.order_id], img = old ? Object.fromEntries(Object.keys(MODS).map(m => [m, media(old, m)])) : {};
     if (old) img.wav = sound(old);
     Object.assign(img, x.figures);
-    if (x.figures.audio) img.wav = urls[kinds.indexOf("audio")];
+    if (x.figures.audio && kinds.includes("audio")) img.wav = urls[kinds.indexOf("audio")];
     const o = makeOrder(r, {summary: x.summary, state: x.state, media: img, kind: reviewKind(x), why: x.reasons.join("；") + "。"});
     const create = x.updated || x.abnormal, main = Object.keys(x.figures)[0];
-    const s = x.summary, has = Object.keys(MODS).filter(m => o.ev[m]);
-    bot(P(x.updated ? `已把${Object.keys(x.figures).map(m => MODS[m]).join("、")}证据${x.replaced.length ? "换到" : "补充到"}${gap(label(o))}，严重度从 ${old.sev.toFixed(2)} 变为 ${o.sev.toFixed(2)}。`
-        : create ? `已新建 ${label(o)}，${has.length > 1 ? `融合了${has.map(m => MODS[m]).join("、")}两类来源` : `目前只有${MODS[has[0]]}一类来源`}。` : `${space(o.fac)}的${has.map(m => MODS[m]).join("、")}没有发现异常，不新建工单，排班不变。`),
+    const s = x.summary, has = Object.keys(MODS).filter(m => o.ev[m]), namesOf = list => list.map(m => srcName(r, m)).join("、");
+    bot(P(x.updated ? `已把${namesOf(Object.keys(x.figures))}证据${x.replaced.length ? "换到" : "补充到"}${gap(label(o))}，严重度从 ${old.sev.toFixed(2)} 变为 ${o.sev.toFixed(2)}。`
+        : create ? `已新建 ${label(o)}，${has.length > 1 ? `融合了${namesOf(has)}${has.length === 3 ? "三" : "两"}类来源` : `目前只有${srcName(r, has[0])}一类来源`}。` : `${space(o.fac)}的${namesOf(has)}没有发现异常，不新建工单，排班不变。`),
       el("button", {type: "button", className: "shot", title: "点击放大", onclick: () => zoom(img[main], o.ev[main].note)}, el("img", {src: img[main], alt: o.ev[main].note, onload() { log.scrollTop = log.scrollHeight; }})),
-      ...scoreBars(o), ...has.filter(m => x.figures[m]).map(m => P(`${MODS[m]}：${o.ev[m].note}`)),
+      ...scoreBars(o), ...has.filter(m => x.figures[m]).map(m => P(`${srcName(r, m)}：${o.ev[m].note}`)),
       ...(create ? [P(`严重度 ${o.sev.toFixed(2)}（异常概率 ${s.probability.toFixed(2)} × 程度 ${s.degree.toFixed(2)}），${LEVEL[level(o)]}；置信度 ${o.conf.toFixed(2)}。` + (o.why ? `需要复核：${o.why}` : "不需要复核。"))] : []),
       ...x.warnings.map(P), ...(create ? [choices([["查看工单", () => open(o.id), true]])] : []));
     if (create) keep.push(o);
@@ -1049,7 +1055,7 @@ function start() {
   record(`读取 ${ORDERS.length} 张工单，${given ? "采用协调模块的 plan.json" : "生成初始排班"}`);
   finish();
   const p = given ? plan : solve(cons), fits = !violations(cons, p).length;
-  bot(P(`已读取 ${ORDERS.length} 张工单，${given ? "并采用协调模块提供的排班" : fits ? "并生成未来 7 天的排班" : "正在安排未来 7 天的排班"}。你可以增加约束、询问某张工单、比较同一场景的严重程度，也可以上传照片、录音、振动表或工单文件，排班会同步更新。`));
+  bot(P(`已读取 ${ORDERS.length} 张工单，${given ? "并采用协调模块提供的排班" : fits ? "并生成未来 7 天的排班" : "正在安排未来 7 天的排班"}。你可以增加约束、询问某张工单、比较同一场景的严重程度，也可以上传照片、录音、敲击回波、振动数据或工单文件，排班会同步更新。`));
   if (fits) { plan = p; draw(); } else settle(cons, plan, []);
 }
 function restore(s) {

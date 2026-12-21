@@ -1,6 +1,6 @@
 """Reliability calibration and fusion ablation on simulated multi-source cases.
 
-The three datasets come from different structures, so multi-source cases are
+The datasets come from different structures, so multi-source cases are
 simulated: each case gets a true state (abnormal / normal), and one sample with
 that label is drawn from each available modality (conditional independence given
 the state, which is also what Dempster's rule assumes).
@@ -13,16 +13,21 @@ is split in two halves. Everything that is fitted uses only the calib half:
                            prior-free (balanced) predictive values of the modality's own
                            "abnormal" claim (score >= 0.5; vibration: significant change)
     severity calibration   Platt scaling of the fused pignistic probability, fitted on
-                           simulated cases drawn from the calib half
+                           simulated cases drawn from the calib half, separately for cases
+                           with impact echo, with a fan bearing, and with neither
+    small samples          TPR and FPR use add-one smoothing, (k + 1) / (n + 2), so that a source
+                           tested on few samples cannot look perfect
 The eval half is used only to simulate the cases reported in the ablation.
 Splits: visual by parent photo (per surface), audio per machine and label,
-vibration by alternating days.
+vibration by alternating days, impact echo by specimen, fan bearings by bearing.
 
 Labels per modality:
     visual     SDNET2018 test images, crack / no crack
     audio      DCASE fan test clips, anomaly / normal
     vibration  KW51 daily windows: hold-out period (normal) vs during/after retrofit
                (changed); frost-dominated days excluded; fit period not used
+    impact_echo  IE2020 recordings above a defect / on sound concrete, out-of-fold scores
+    bearing    UORED-VAFCLS faulty / healthy bearings, out-of-fold scores
 
 Outputs in data/processed/fusion/:
     reliability.json     calibrated reliabilities and fusion policy (read by fusion/fuse.py)
@@ -40,7 +45,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from perception.fusion.fuse import DEFAULT_RELIABILITY as ASSUMED_RELIABILITY
-from perception.fusion.fuse import DECISION_SEVERITY, FusionPolicy, claims_abnormal, fuse_evidence
+from perception.fusion.fuse import DECISION_SEVERITY, FusionPolicy, claims_abnormal, fuse_evidence, platt_group
 from perception.paths import PROCESSED_DIR, SDNET_INDEX, SEED
 from perception.vibration.score import hourly_change, load_hourly, window_evidence
 
@@ -52,9 +57,13 @@ PATTERNS = [
     ("visual", "vibration"),
     ("visual", "audio"),
     ("audio", "vibration"),
+    ("visual", "impact_echo", "vibration"),
+    ("visual", "impact_echo"),
+    ("audio", "bearing"),
+    ("visual", "audio", "bearing"),
 ]
 # Patterns used to fit the severity calibration: work orders can also have one modality.
-CALIB_PATTERNS = PATTERNS + [("visual",), ("audio",), ("vibration",)]
+CALIB_PATTERNS = PATTERNS + [("visual",), ("audio",), ("vibration",), ("impact_echo",), ("bearing",)]
 
 
 # ----------------------------------------------------------------------------- data
@@ -102,6 +111,23 @@ def vibration_pool() -> pd.DataFrame:
     return df.drop(columns="day")
 
 
+def held_out_pool(path: str, group: str) -> pd.DataFrame:
+    """Out-of-fold scores, halved by specimen or bearing number."""
+    df = pd.read_csv(PROCESSED_DIR / path)
+    return pd.DataFrame({"label": df["label"], "score": df["score"], "supports_normal": True,
+                         "half": np.where(df[group] % 2 == 1, "calib", "eval")})
+
+
+def load_pools(rng: np.random.Generator) -> dict[str, pd.DataFrame]:
+    return {"visual": visual_pool(rng), "audio": audio_pool(rng), "vibration": vibration_pool(),
+            "impact_echo": held_out_pool("audio/impact_echo_scores.csv", "specimen"),
+            "bearing": held_out_pool("vibration/bearing_scores.csv", "bearing")}
+
+
+def smoothed_rate(claim: np.ndarray) -> float:
+    return (claim.sum() + 1) / (len(claim) + 2)
+
+
 def calibrate(pools: dict[str, pd.DataFrame]) -> dict:
     out = {}
     for m, df in pools.items():
@@ -109,9 +135,9 @@ def calibrate(pools: dict[str, pd.DataFrame]) -> dict:
         y = c["label"].to_numpy()
         auc = roc_auc_score(y, c["score"])
         claim = np.array([claims_abnormal(m, r) for r in c.to_dict("records")])
-        tpr, fpr = claim[y == 1].mean(), claim[y == 0].mean()
-        ppv = tpr / (tpr + fpr) if tpr + fpr > 0 else 0.5
-        npv = (1 - fpr) / ((1 - fpr) + (1 - tpr)) if (2 - tpr - fpr) > 0 else 0.5
+        tpr, fpr = smoothed_rate(claim[y == 1]), smoothed_rate(claim[y == 0])
+        ppv = tpr / (tpr + fpr)
+        npv = (1 - fpr) / ((1 - fpr) + (1 - tpr))
         out[m] = {"auc_calib_half": round(float(auc), 4),
                   "reliability": round(float(np.clip(2 * auc - 1, R_MIN, R_MAX)), 3),
                   "claim_tpr": round(float(tpr), 4), "claim_fpr": round(float(fpr), 4),
@@ -139,10 +165,10 @@ def simulate(pattern, pools, rng, half: str = "eval") -> tuple[np.ndarray, list[
     return labels, cases
 
 
-def fit_platt(policy: FusionPolicy, pools, rng) -> tuple[float, float]:
+def fit_platt(policy: FusionPolicy, pools, rng, group: str) -> tuple[float, float]:
     """Logistic regression of the label on logit(pignistic), calib-half cases only."""
     xs, ys = [], []
-    for pattern in CALIB_PATTERNS:
+    for pattern in (p for p in CALIB_PATTERNS if platt_group(p) == group):
         y, cases = simulate(pattern, pools, rng, half="calib")
         p = np.array([fuse_evidence(c, policy)["pignistic"] for c in cases]).clip(1e-6, 1 - 1e-6)
         xs.append(np.log(p / (1 - p)))
@@ -165,7 +191,7 @@ def evaluate(y: np.ndarray, score: np.ndarray, review: np.ndarray | None = None)
 
 def main() -> None:
     rng = np.random.default_rng(SEED)
-    pools = {"visual": visual_pool(rng), "audio": audio_pool(rng), "vibration": vibration_pool()}
+    pools = load_pools(rng)
     calib = calibrate(pools)
     rel = {m: v["reliability"] for m, v in calib.items()}
     r_a = {m: v["reliability_abnormal"] for m, v in calib.items()}
@@ -173,7 +199,7 @@ def main() -> None:
 
     print("Reliabilities from the calibration halves")
     for m, v in calib.items():
-        print(f"  {m:<10} AUC {v['auc_calib_half']:.4f} -> r = {v['reliability']:.3f} | claim TPR {v['claim_tpr']:.3f} "
+        print(f"  {m:<12} AUC {v['auc_calib_half']:.4f} -> r = {v['reliability']:.3f} | claim TPR {v['claim_tpr']:.3f} "
               f"FPR {v['claim_fpr']:.3f} -> r_A = {v['reliability_abnormal']:.3f}, r_N = {v['reliability_normal']:.3f}")
 
     # Severity calibration is fitted on its own random stream so the eval cases below
@@ -181,10 +207,12 @@ def main() -> None:
     calib_rng = np.random.default_rng(SEED + 1)
     sym = FusionPolicy.symmetric(rel, aligned=True)
     cls = FusionPolicy(r_a, r_n, aligned=True)
-    platt_sym = fit_platt(sym, pools, calib_rng)
-    platt_cls = fit_platt(cls, pools, calib_rng)
-    print(f"Platt (symmetric r): a={platt_sym[0]:.3f}, b={platt_sym[1]:.3f}; "
-          f"(class-dependent r): a={platt_cls[0]:.3f}, b={platt_cls[1]:.3f}")
+    platt_sym, platt_cls = {}, {}
+    for group in ("base", "impact_echo", "bearing"):
+        platt_sym[group] = fit_platt(sym, pools, calib_rng, group)
+        platt_cls[group] = fit_platt(cls, pools, calib_rng, group)
+        print(f"Platt {group}: symmetric r a={platt_sym[group][0]:.3f}, b={platt_sym[group][1]:.3f}; "
+              f"class-dependent r a={platt_cls[group][0]:.3f}, b={platt_cls[group][1]:.3f}")
 
     variants = [
         ("ds:assumed", FusionPolicy.symmetric(ASSUMED_RELIABILITY, aligned=False)),
@@ -219,11 +247,13 @@ def main() -> None:
         "method": {
             "reliability": "r = clip(2*AUC - 1, 0.05, 0.95) on the calibration half",
             "class_dependent": "r_A = clip(2*PPV_bal - 1), r_N = clip(2*NPV_bal - 1) of each modality's own "
-                               "abnormal claim, balanced (prior-free), calibration half",
-            "platt": "severity = sigmoid(a*logit(pignistic) + b), fitted on simulated calibration-half cases",
+                               "abnormal claim, balanced (prior-free), calibration half; rates with "
+                               "add-one smoothing",
+            "platt": "severity = sigmoid(a*logit(pignistic) + b), fitted on simulated calibration-half cases, "
+                     "one pair of parameters per group of sources",
         },
         "modalities": calib,
-        "policy": {"class_dependent": True, "aligned": True, "platt": [round(platt_cls[0], 6), round(platt_cls[1], 6)],
+        "policy": {"class_dependent": True, "aligned": True, "platt": {g: [round(a, 6), round(b, 6)] for g, (a, b) in platt_cls.items()},
                    "safety_net": True},
     }, indent=2), encoding="utf-8")
 

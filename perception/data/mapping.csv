@@ -1,16 +1,23 @@
 order_id,facility_id,modality,dataset,sample_ref,window_start,window_end,note
 W001,B1,visual,SDNET2018,D/CD/7016-242.jpg,,,cracked bridge deck
+W001,B1,audio,IE2020,D/S1SD (7).txt,,,"specimen point above a defect; seeded random draw, not by model score"
 W001,B1,vibration,KW51,trackedmodes,2019-07-15T00:00,2019-07-15T23:00,during retrofit; f9 -4.2% vs baseline mean
 W002,B1,visual,SDNET2018,D/CD/7015-129.jpg,,,cracked bridge deck
+W002,B1,audio,IE2020,D/S7DD (6).txt,,,"specimen point above a defect; seeded random draw, not by model score"
 W002,B1,vibration,KW51,trackedmodes,2019-05-25T00:00,2019-05-25T23:00,early retrofit; f9 -2.2%
 W003,B2,visual,SDNET2018,D/UD/7002-154.jpg,,,uncracked bridge deck
+W003,B2,audio,IE2020,S/S6 (139).txt,,,"sound specimen point; seeded random draw, not by model score"
 W003,B2,vibration,KW51,trackedmodes,2019-03-12T00:00,2019-03-12T23:00,before retrofit; near baseline
 W004,B2,visual,SDNET2018,D/UD/7018-130.jpg,,,uncracked bridge deck (conflict case)
+W004,B2,audio,IE2020,D/S4DD (2).txt,,,"specimen point above a deep delamination (not visible on the surface); seeded random draw, not by model score"
 W004,B2,vibration,KW51,trackedmodes,2019-08-10T00:00,2019-08-10T23:00,during retrofit; f9 -4.9% (conflict case)
 W005,T1,audio,DCASE2020-fan,fan/test/anomaly_id_06_00000032.wav,,,"anomalous fan clip (id_06) as tunnel ventilation fan No.3; chosen by seeded random draw, not by model score"
+W005,T1,vibration,UORED-VAFCLS,3_Outer_Race_Faults/O_8_2.mat,,,"faulty bearing as the bearing of fan No.3; seeded random draw, not by model score"
 W006,T1,visual,SDNET2018,W/CW/7082-64.jpg,,,cracked wall used as tunnel lining
+W006,T1,audio,IE2020,D/S7V (16).txt,,,"specimen point above a defect used as tunnel lining; seeded random draw, not by model score"
 W007,T1,visual,SDNET2018,W/UW/7107-121.jpg,,,uncracked wall used as tunnel lining
 W007,T1,audio,DCASE2020-fan,fan/test/anomaly_id_02_00000277.wav,,,"anomalous fan clip (id_02) used as drainage pump; chosen by seeded random draw, not by model score"
+W007,T1,vibration,UORED-VAFCLS,2_Inner_Race_Faults/I_2_2.mat,,,"faulty bearing as the drainage pump bearing; seeded random draw, not by model score"
 W008,E1,visual,SDNET2018,P/CP/030-41.jpg,,,cracked pavement
 W008,E1,vibration,KW51,trackedmodes,2019-11-15T00:00,2019-11-15T23:00,after retrofit; f6 +2.2%
 W009,E1,visual,SDNET2018,P/CP/047-88.jpg,,,cracked pavement

@@ -41,12 +41,12 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
           <em class="low">低 0.00</em></button><button class="ticket" data-id="W004"><span><b>W004</b>
           B2 · 复核</span>
           <em class="high">高 0.94</em></button><button class="ticket" data-id="W005"><span><b>W005</b>
-          T1 · 复核</span>
+          T1 </span>
           <em class="high">高 1.00</em></button><button class="ticket" data-id="W006"><span><b>W006</b>
-          T1 · 复核</span>
+          T1 </span>
           <em class="medium">中 0.55</em></button><button class="ticket" data-id="W007"><span><b>W007</b>
           T1 · 复核</span>
-          <em class="low">低 0.04</em></button><button class="ticket" data-id="W008"><span><b>W008</b>
+          <em class="low">低 0.03</em></button><button class="ticket" data-id="W008"><span><b>W008</b>
           E1 · 复核</span>
           <em class="high">高 1.00</em></button><button class="ticket" data-id="W009"><span><b>W009</b>
           E1 · 复核</span>
@@ -56,110 +56,131 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
 <div id="orders" style="min-width:0"><article id="W001" hidden><small>W001　/　B1　/　巡检记录</small>
             <h2>伸缩缝附近桥面裂缝 <em class="high">高</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.83</strong></div><div><small>严重度 P × D</small><strong>0.83</strong></div><div><small>置信度</small><strong>0.99</strong></div></div>
+            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.83</strong></div><div><small>严重度 P × D</small><strong>0.83</strong></div><div><small>置信度</small><strong>1.00</strong></div></div>
             <p class="notice "><b>未触发复核</b>　当前证据未触发复核规则。</p>
-            <div class="tabs"><button data-source="visual">视觉　1.00</button><button disabled>听觉　未接入</button><button data-source="vibration">振动　0.88</button></div><section data-panel="visual" hidden><p>桥面图像检出明显裂缝（裂缝概率 1.00）</p>
+            <div class="tabs"><button data-source="visual">视觉　1.00</button><button data-source="audio">敲击回波　1.00</button><button data-source="vibration">振动　0.88</button></div><section data-panel="visual" hidden><p>桥面图像检出明显裂缝（裂缝概率 1.00）</p>
              <img loading="lazy" alt="W001 视觉证据图" src="W001/visual.png">
-             <small>样本　D/CD/7016-242.jpg</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -4.2%（z=-49），共 5 阶模态显著变化</p>
+             <small>样本　D/CD/7016-242.jpg</small></section><section data-panel="audio" hidden><p>敲击回波频谱接近内部有缺陷的混凝土，疑似脱空或不密实（缺陷概率 1.00）</p>
+             <img loading="lazy" alt="W001 敲击回波证据图" src="W001/audio.png">
+             <small>样本　D/S1SD (7).txt</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -4.2%（z=-49），共 5 阶模态显著变化</p>
              <img loading="lazy" alt="W001 振动证据图" src="W001/vibration.png">
              <small>样本　2019-07-15T00:00 / 2019-07-15T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.008　BetP = 0.996</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.002　BetP = 0.999</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>1.00</td><td>是</td>
-             <td>0.950</td><td>0.569</td><td>0.481</td></tr><tr><td>振动</td><td>0.88</td><td>是</td>
-             <td>0.950</td><td>0.000</td><td>0.833</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.481</td></tr><tr><td>敲击回波</td><td>1.00</td><td>是</td>
+             <td>0.771</td><td>0.697</td><td>—</td></tr><tr><td>振动</td><td>0.88</td><td>是</td>
+             <td>0.916</td><td>0.000</td><td>0.833</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W002" hidden><small>W002　/　B1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W002" hidden><small>W002　/　B1　/　巡检记录</small>
             <h2>护栏底部混凝土剥落 <em class="medium">中</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.40</strong></div><div><small>严重度 P × D</small><strong>0.40</strong></div><div><small>置信度</small><strong>0.97</strong></div></div>
+            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.40</strong></div><div><small>严重度 P × D</small><strong>0.40</strong></div><div><small>置信度</small><strong>0.94</strong></div></div>
             <p class="notice warn"><b>待复核</b>　裂缝分类器无法确认剥落，须核对现场记录；有来源报警，但严重度低于 0.50，需核查程度</p>
-            <div class="tabs"><button data-source="visual">视觉　1.00</button><button disabled>听觉　未接入</button><button data-source="vibration">振动　0.36</button></div><section data-panel="visual" hidden><p>桥面图像检出明显裂缝（裂缝概率 1.00）</p>
+            <div class="tabs"><button data-source="visual">视觉　1.00</button><button data-source="audio">敲击回波　0.93</button><button data-source="vibration">振动　0.36</button></div><section data-panel="visual" hidden><p>桥面图像检出明显裂缝（裂缝概率 1.00）</p>
              <img loading="lazy" alt="W002 视觉证据图" src="W002/visual.png">
-             <small>样本　D/CD/7015-129.jpg</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -2.1%（z=-25）</p>
+             <small>样本　D/CD/7015-129.jpg</small></section><section data-panel="audio" hidden><p>敲击回波频谱接近内部有缺陷的混凝土，疑似脱空或不密实（缺陷概率 0.93）</p>
+             <img loading="lazy" alt="W002 敲击回波证据图" src="W002/audio.png">
+             <small>样本　D/S7DD (6).txt</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -2.1%（z=-25）</p>
              <img loading="lazy" alt="W002 振动证据图" src="W002/vibration.png">
              <small>样本　2019-05-25T00:00 / 2019-05-25T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.033　BetP = 0.984</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.047　未知质量 = 0.008　BetP = 0.994</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>1.00</td><td>是</td>
-             <td>0.950</td><td>0.569</td><td>0.402</td></tr><tr><td>振动</td><td>0.36</td><td>是</td>
-             <td>0.950</td><td>0.000</td><td>0.399</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.402</td></tr><tr><td>敲击回波</td><td>0.93</td><td>是</td>
+             <td>0.771</td><td>0.697</td><td>—</td></tr><tr><td>振动</td><td>0.36</td><td>是</td>
+             <td>0.916</td><td>0.000</td><td>0.399</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W003" hidden><small>W003　/　B2　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W003" hidden><small>W003　/　B2　/　巡检记录</small>
             <h2>桥面细微裂缝 <em class="low">低</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>0.00</strong></div><div><small>程度 D</small><strong>0.00</strong></div><div><small>严重度 P × D</small><strong>0.00</strong></div><div><small>置信度</small><strong>0.92</strong></div></div>
+            <div class="metrics"><div><small>异常概率 P</small><strong>0.00</strong></div><div><small>程度 D</small><strong>0.00</strong></div><div><small>严重度 P × D</small><strong>0.00</strong></div><div><small>置信度</small><strong>0.82</strong></div></div>
             <p class="notice "><b>未触发复核</b>　当前证据未触发复核规则。</p>
-            <div class="tabs"><button data-source="visual">视觉　0.04</button><button disabled>听觉　未接入</button><button data-source="vibration">振动　0.05</button></div><section data-panel="visual" hidden><p>桥面图像未检出裂缝（裂缝概率 0.04）</p>
+            <div class="tabs"><button data-source="visual">视觉　0.04</button><button data-source="audio">敲击回波　0.15</button><button data-source="vibration">振动　0.05</button></div><section data-panel="visual" hidden><p>桥面图像未检出裂缝（裂缝概率 0.04）</p>
              <img loading="lazy" alt="W003 视觉证据图" src="W003/visual.png">
-             <small>样本　D/UD/7002-154.jpg</small></section><section data-panel="vibration" hidden><p>各阶模态频率均在温度修正基线范围内</p>
+             <small>样本　D/UD/7002-154.jpg</small></section><section data-panel="audio" hidden><p>敲击回波频谱接近完好混凝土（缺陷概率 0.15）</p>
+             <img loading="lazy" alt="W003 敲击回波证据图" src="W003/audio.png">
+             <small>样本　S/S6 (139).txt</small></section><section data-panel="vibration" hidden><p>各阶模态频率均在温度修正基线范围内</p>
              <img loading="lazy" alt="W003 振动证据图" src="W003/vibration.png">
              <small>样本　2019-03-12T00:00 / 2019-03-12T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.060　未知质量 = 0.022　BetP = 0.036</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.176　未知质量 = 0.008　BetP = 0.018</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>0.04</td><td>否</td>
-             <td>0.950</td><td>0.569</td><td>0.000</td></tr><tr><td>振动</td><td>0.05</td><td>否</td>
-             <td>0.950</td><td>0.950</td><td>0.000</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.000</td></tr><tr><td>敲击回波</td><td>0.15</td><td>否</td>
+             <td>0.771</td><td>0.697</td><td>—</td></tr><tr><td>振动</td><td>0.05</td><td>否</td>
+             <td>0.916</td><td>0.950</td><td>0.000</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W004" hidden><small>W004　/　B2　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W004" hidden><small>W004　/　B2　/　巡检记录</small>
             <h2>桥面例行巡检 <em class="high">高</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>0.99</strong></div><div><small>程度 D</small><strong>0.94</strong></div><div><small>严重度 P × D</small><strong>0.94</strong></div><div><small>置信度</small><strong>0.47</strong></div></div>
+            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.94</strong></div><div><small>严重度 P × D</small><strong>0.94</strong></div><div><small>置信度</small><strong>0.46</strong></div></div>
             <p class="notice warn"><b>待复核</b>　融合置信度低于 0.60</p>
-            <div class="tabs"><button data-source="visual">视觉　0.05</button><button disabled>听觉　未接入</button><button data-source="vibration">振动　0.93</button></div><section data-panel="visual" hidden><p>桥面图像未检出裂缝（裂缝概率 0.05）</p>
+            <div class="tabs"><button data-source="visual">视觉　0.05</button><button data-source="audio">敲击回波　0.98</button><button data-source="vibration">振动　0.93</button></div><section data-panel="visual" hidden><p>桥面图像未检出裂缝（裂缝概率 0.05）</p>
              <img loading="lazy" alt="W004 视觉证据图" src="W004/visual.png">
-             <small>样本　D/UD/7018-130.jpg</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -4.7%（z=-56），共 5 阶模态显著变化</p>
+             <small>样本　D/UD/7018-130.jpg</small></section><section data-panel="audio" hidden><p>敲击回波频谱接近内部有缺陷的混凝土，疑似脱空或不密实（缺陷概率 0.98）</p>
+             <img loading="lazy" alt="W004 敲击回波证据图" src="W004/audio.png">
+             <small>样本　D/S4DD (2).txt</small></section><section data-panel="vibration" hidden><p>f9（扭转）频率较温度修正基线 -4.7%（z=-56），共 5 阶模态显著变化</p>
              <img loading="lazy" alt="W004 振动证据图" src="W004/vibration.png">
              <small>样本　2019-08-10T00:00 / 2019-08-10T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.478　未知质量 = 0.092　BetP = 0.834</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.526　未知质量 = 0.030　BetP = 0.942</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>0.05</td><td>否</td>
-             <td>0.950</td><td>0.569</td><td>0.000</td></tr><tr><td>振动</td><td>0.93</td><td>是</td>
-             <td>0.950</td><td>0.000</td><td>0.945</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.000</td></tr><tr><td>敲击回波</td><td>0.98</td><td>是</td>
+             <td>0.771</td><td>0.697</td><td>—</td></tr><tr><td>振动</td><td>0.93</td><td>是</td>
+             <td>0.916</td><td>0.000</td><td>0.945</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W005" hidden><small>W005　/　T1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W005" hidden><small>W005　/　T1　/　巡检记录</small>
             <h2>3 号风机运行异响 <em class="high">高</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>1.00</strong></div><div><small>严重度 P × D</small><strong>1.00</strong></div><div><small>置信度</small><strong>0.95</strong></div></div>
-            <p class="notice warn"><b>待复核</b>　仅单一来源，需补充证据</p>
-            <div class="tabs"><button disabled>视觉　未接入</button><button data-source="audio">听觉　0.99</button><button disabled>振动　未接入</button></div><section data-panel="audio" hidden><p>风机特征频率的能量分布明显偏离正常基线，疑似设备异常</p>
+            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>1.00</strong></div><div><small>严重度 P × D</small><strong>1.00</strong></div><div><small>置信度</small><strong>0.79</strong></div></div>
+            <p class="notice "><b>未触发复核</b>　当前证据未触发复核规则。</p>
+            <div class="tabs"><button disabled>视觉　未接入</button><button data-source="audio">听觉　0.99</button><button data-source="vibration">轴承振动　0.66</button></div><section data-panel="audio" hidden><p>风机特征频率的能量分布明显偏离正常基线，疑似设备异常</p>
              <img loading="lazy" alt="W005 听觉证据图" src="W005/audio.png"><audio controls preload="none" src="W005/audio.wav"></audio>
-             <small>样本　fan/test/anomaly_id_06_00000032.wav</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.050　BetP = 0.966</summary>
+             <small>样本　fan/test/anomaly_id_06_00000032.wav</small></section><section data-panel="vibration" hidden><p>风机轴承高频振动比健康轴承中位水平高 7 dB，疑似轴承故障（故障概率 0.66）</p>
+             <img loading="lazy" alt="W005 轴承振动证据图" src="W005/vibration.png">
+             <small>样本　3_Outer_Race_Faults/O_8_2.mat</small></section>
+            <details open><summary>融合依据　·　冲突 K = 0.185　未知质量 = 0.028　BetP = 0.966</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>听觉</td><td>0.99</td><td>是</td>
-             <td>0.950</td><td>0.941</td><td>1.000</td></tr></table></div>
+             <td>0.941</td><td>0.938</td><td>1.000</td></tr><tr><td>轴承振动</td><td>0.66</td><td>是</td>
+             <td>0.645</td><td>0.571</td><td>0.369</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W006" hidden><small>W006　/　T1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W006" hidden><small>W006　/　T1　/　巡检记录</small>
             <h2>衬砌纵向裂缝 <em class="medium">中</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.55</strong></div><div><small>严重度 P × D</small><strong>0.55</strong></div><div><small>置信度</small><strong>0.95</strong></div></div>
-            <p class="notice warn"><b>待复核</b>　仅单一来源，需补充证据</p>
-            <div class="tabs"><button data-source="visual">视觉　1.00</button><button disabled>听觉　未接入</button><button disabled>振动　未接入</button></div><section data-panel="visual" hidden><p>墙体图像检出明显裂缝（裂缝概率 1.00）</p>
+            <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.55</strong></div><div><small>严重度 P × D</small><strong>0.55</strong></div><div><small>置信度</small><strong>0.91</strong></div></div>
+            <p class="notice "><b>未触发复核</b>　当前证据未触发复核规则。</p>
+            <div class="tabs"><button data-source="visual">视觉　1.00</button><button data-source="audio">敲击回波　0.88</button><button disabled>振动　未接入</button></div><section data-panel="visual" hidden><p>墙体图像检出明显裂缝（裂缝概率 1.00）</p>
              <img loading="lazy" alt="W006 视觉证据图" src="W006/visual.png">
-             <small>样本　W/CW/7082-64.jpg</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.050　BetP = 0.975</summary>
+             <small>样本　W/CW/7082-64.jpg</small></section><section data-panel="audio" hidden><p>敲击回波频谱接近内部有缺陷的混凝土，疑似脱空或不密实（缺陷概率 0.88）</p>
+             <img loading="lazy" alt="W006 敲击回波证据图" src="W006/audio.png">
+             <small>样本　D/S7V (16).txt</small></section>
+            <details open><summary>融合依据　·　冲突 K = 0.079　未知质量 = 0.013　BetP = 0.989</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>1.00</td><td>是</td>
-             <td>0.950</td><td>0.569</td><td>0.551</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.551</td></tr><tr><td>敲击回波</td><td>0.88</td><td>是</td>
+             <td>0.771</td><td>0.697</td><td>—</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W007" hidden><small>W007　/　T1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W007" hidden><small>W007　/　T1　/　巡检记录</small>
             <h2>拱顶局部渗水，排水泵运行声音异常 <em class="low">低</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
-            <div class="metrics"><div><small>异常概率 P</small><strong>0.09</strong></div><div><small>程度 D</small><strong>0.41</strong></div><div><small>严重度 P × D</small><strong>0.04</strong></div><div><small>置信度</small><strong>0.77</strong></div></div>
-            <p class="notice warn"><b>待复核</b>　无渗水专用检测，风机样本代替泵声，须核查渗水及排水设备</p>
-            <div class="tabs"><button data-source="visual">视觉　0.02</button><button data-source="audio">听觉　0.37</button><button disabled>振动　未接入</button></div><section data-panel="visual" hidden><p>墙体图像未检出裂缝（裂缝概率 0.02）</p>
+            <div class="metrics"><div><small>异常概率 P</small><strong>0.03</strong></div><div><small>程度 D</small><strong>0.75</strong></div><div><small>严重度 P × D</small><strong>0.03</strong></div><div><small>置信度</small><strong>0.51</strong></div></div>
+            <p class="notice warn"><b>待复核</b>　无渗水专用检测，风机样本代替泵声，须核查渗水及排水设备；融合置信度低于 0.60；有来源报警，但融合异常概率低于 0.50；有来源报警，但严重度低于 0.50，需核查程度</p>
+            <div class="tabs"><button data-source="visual">视觉　0.02</button><button data-source="audio">听觉　0.37</button><button data-source="vibration">轴承振动　0.62</button></div><section data-panel="visual" hidden><p>墙体图像未检出裂缝（裂缝概率 0.02）</p>
              <img loading="lazy" alt="W007 视觉证据图" src="W007/visual.png">
              <small>样本　W/UW/7107-121.jpg</small></section><section data-panel="audio" hidden><p>运行声音略偏离正常基线</p>
              <img loading="lazy" alt="W007 听觉证据图" src="W007/audio.png"><audio controls preload="none" src="W007/audio.wav"></audio>
-             <small>样本　fan/test/anomaly_id_02_00000277.wav</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.207　未知质量 = 0.030　BetP = 0.212</summary>
+             <small>样本　fan/test/anomaly_id_02_00000277.wav</small></section><section data-panel="vibration" hidden><p>风机轴承高频振动比健康轴承中位水平高 15 dB，疑似轴承故障（故障概率 0.62）</p>
+             <img loading="lazy" alt="W007 轴承振动证据图" src="W007/vibration.png">
+             <small>样本　2_Inner_Race_Faults/I_2_2.mat</small></section>
+            <details open><summary>融合依据　·　冲突 K = 0.484　未知质量 = 0.019　BetP = 0.266</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>0.02</td><td>否</td>
-             <td>0.950</td><td>0.569</td><td>0.000</td></tr><tr><td>听觉</td><td>0.37</td><td>否</td>
-             <td>0.950</td><td>0.941</td><td>0.410</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.000</td></tr><tr><td>听觉</td><td>0.37</td><td>否</td>
+             <td>0.941</td><td>0.938</td><td>0.410</td></tr><tr><td>轴承振动</td><td>0.62</td><td>是</td>
+             <td>0.645</td><td>0.571</td><td>0.746</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W008" hidden><small>W008　/　E1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W008" hidden><small>W008　/　E1　/　巡检记录</small>
             <h2>外侧车道坑槽 <em class="high">高</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
             <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>1.00</strong></div><div><small>严重度 P × D</small><strong>1.00</strong></div><div><small>置信度</small><strong>0.96</strong></div></div>
@@ -169,13 +190,13 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
              <small>样本　P/CP/030-41.jpg</small></section><section data-panel="vibration" hidden><p>f6（整体竖向）频率较温度修正基线 +2.1%（z=+14），共 3 阶模态显著变化</p>
              <img loading="lazy" alt="W008 振动证据图" src="W008/vibration.png">
              <small>样本　2019-11-15T00:00 / 2019-11-15T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.002　未知质量 = 0.034　BetP = 0.979</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.002　未知质量 = 0.035　BetP = 0.979</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>0.99</td><td>是</td>
-             <td>0.950</td><td>0.569</td><td>1.000</td></tr><tr><td>振动</td><td>0.39</td><td>是</td>
-             <td>0.950</td><td>0.000</td><td>0.421</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>1.000</td></tr><tr><td>振动</td><td>0.39</td><td>是</td>
+             <td>0.916</td><td>0.000</td><td>0.421</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W009" hidden><small>W009　/　E1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W009" hidden><small>W009　/　E1　/　巡检记录</small>
             <h2>伸缩缝橡胶条局部脱落 <em class="medium">中</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
             <div class="metrics"><div><small>异常概率 P</small><strong>1.00</strong></div><div><small>程度 D</small><strong>0.40</strong></div><div><small>严重度 P × D</small><strong>0.40</strong></div><div><small>置信度</small><strong>0.97</strong></div></div>
@@ -185,13 +206,13 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
              <small>样本　P/CP/047-88.jpg</small></section><section data-panel="vibration" hidden><p>f6（整体竖向）频率较温度修正基线 +2.0%（z=+14），共 3 阶模态显著变化</p>
              <img loading="lazy" alt="W009 振动证据图" src="W009/vibration.png">
              <small>样本　2019-10-08T00:00 / 2019-10-08T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.033　BetP = 0.984</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.000　未知质量 = 0.034　BetP = 0.983</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>1.00</td><td>是</td>
-             <td>0.950</td><td>0.569</td><td>0.266</td></tr><tr><td>振动</td><td>0.36</td><td>是</td>
-             <td>0.950</td><td>0.000</td><td>0.404</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.266</td></tr><tr><td>振动</td><td>0.36</td><td>是</td>
+             <td>0.916</td><td>0.000</td><td>0.404</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W010" hidden><small>W010　/　E1　/　巡检记录</small>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article><article id="W010" hidden><small>W010　/　E1　/　巡检记录</small>
             <h2>路面细微裂缝 <em class="low">低</em></h2>
             <small>模拟映射 · 不同设施的公开样本组合</small>
             <div class="metrics"><div><small>异常概率 P</small><strong>0.00</strong></div><div><small>程度 D</small><strong>0.00</strong></div><div><small>严重度 P × D</small><strong>0.00</strong></div><div><small>置信度</small><strong>0.95</strong></div></div>
@@ -201,45 +222,45 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
              <small>样本　P/UP/103-229.jpg</small></section><section data-panel="vibration" hidden><p>各阶模态频率均在温度修正基线范围内</p>
              <img loading="lazy" alt="W010 振动证据图" src="W010/vibration.png">
              <small>样本　2018-12-05T00:00 / 2018-12-05T23:00</small></section>
-            <details open><summary>融合依据　·　冲突 K = 0.027　未知质量 = 0.022　BetP = 0.032</summary>
+            <details open><summary>融合依据　·　冲突 K = 0.026　未知质量 = 0.023　BetP = 0.032</summary>
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             <tr><td>视觉</td><td>0.00</td><td>否</td>
-             <td>0.950</td><td>0.569</td><td>0.000</td></tr><tr><td>振动</td><td>0.05</td><td>否</td>
-             <td>0.950</td><td>0.950</td><td>0.000</td></tr></table></div>
+             <td>0.949</td><td>0.568</td><td>0.000</td></tr><tr><td>振动</td><td>0.05</td><td>否</td>
+             <td>0.916</td><td>0.950</td><td>0.000</td></tr></table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5（暗纹面积占比、音频标准化偏离、频率变化百分比）。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article></div>
+            <p>程度满分参考值：视觉 dark_fraction = 0.05、听觉 u = 2、振动 change_pct = 5、轴承振动 level_db = 20（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article></div>
 <div id="stress" hidden><h2>哪些异常容易漏检？</h2>
 <p>抽取留出半区的 128 张照片、128 段录音、136 个日窗口，有放回地组合样本。任一来源标签异常即为阳性，按异常概率 P ≥ 0.50 判断是否报警，复核规则与正式工单相同（压力测试没有巡检病害描述，不套用病害类型复核）。“高等级”列按严重度 P × D 计算。</p>
 <p class="notice warn">下表为压力测试。注意“未复核漏检”，即既未报警又未进入人工复核的案例。破折号表示分母为零。</p>
 <h3>三源状态组合</h3><div class="scroll"><table><thead><tr><th>条件</th>
           <th>案例</th><th>异常召回</th><th>误报率</th><th>复核率</th><th>未复核漏检</th><th>高等级</th><th>无证据</th>
           </tr></thead><tbody><tr><td>全正常</td><td>1000</td><td>—</td>
-                <td>0.00%</td><td>11.10%</td>
-                <td><strong>0</strong></td><td>0</td><td>0</td></tr><tr><td>振动异常</td><td>1000</td><td>16.60%</td>
+                <td>0.00%</td><td>10.90%</td>
+                <td><strong>0</strong></td><td>0</td><td>0</td></tr><tr><td>振动异常</td><td>1000</td><td>14.90%</td>
                 <td>—</td><td>98.90%</td>
-                <td><strong>11</strong></td><td>98</td><td>0</td></tr><tr><td>听觉异常</td><td>1000</td><td>36.20%</td>
-                <td>—</td><td>96.80%</td>
-                <td><strong>32</strong></td><td>87</td><td>0</td></tr><tr><td>听觉＋振动异常</td><td>1000</td><td>96.00%</td>
+                <td><strong>11</strong></td><td>83</td><td>0</td></tr><tr><td>听觉异常</td><td>1000</td><td>22.30%</td>
+                <td>—</td><td>96.70%</td>
+                <td><strong>33</strong></td><td>53</td><td>0</td></tr><tr><td>听觉＋振动异常</td><td>1000</td><td>95.70%</td>
                 <td>—</td><td>96.10%</td>
-                <td><strong>0</strong></td><td>925</td><td>0</td></tr><tr><td>视觉异常</td><td>1000</td><td>5.80%</td>
+                <td><strong>0</strong></td><td>921</td><td>0</td></tr><tr><td>视觉异常</td><td>1000</td><td>5.80%</td>
                 <td>—</td><td>69.40%</td>
-                <td><strong>306</strong></td><td>3</td><td>0</td></tr><tr><td>视觉＋振动异常</td><td>1000</td><td>63.40%</td>
+                <td><strong>306</strong></td><td>3</td><td>0</td></tr><tr><td>视觉＋振动异常</td><td>1000</td><td>61.70%</td>
                 <td>—</td><td>98.60%</td>
-                <td><strong>5</strong></td><td>285</td><td>0</td></tr><tr><td>视觉＋听觉异常</td><td>1000</td><td>82.30%</td>
-                <td>—</td><td>99.40%</td>
-                <td><strong>6</strong></td><td>676</td><td>0</td></tr><tr><td>视觉＋听觉＋振动异常</td><td>1000</td><td>99.50%</td>
-                <td>—</td><td>39.40%</td>
-                <td><strong>0</strong></td><td>939</td><td>0</td></tr></tbody></table></div><h3>保留与缺失</h3><div class="scroll"><table><thead><tr><th>条件</th>
+                <td><strong>5</strong></td><td>278</td><td>0</td></tr><tr><td>视觉＋听觉异常</td><td>1000</td><td>80.00%</td>
+                <td>—</td><td>99.30%</td>
+                <td><strong>7</strong></td><td>647</td><td>0</td></tr><tr><td>视觉＋听觉＋振动异常</td><td>1000</td><td>99.50%</td>
+                <td>—</td><td>39.30%</td>
+                <td><strong>0</strong></td><td>938</td><td>0</td></tr></tbody></table></div><h3>保留与缺失</h3><div class="scroll"><table><thead><tr><th>条件</th>
           <th>案例</th><th>异常召回</th><th>误报率</th><th>复核率</th><th>未复核漏检</th><th>高等级</th><th>无证据</th>
-          </tr></thead><tbody><tr><td>视觉＋听觉＋振动</td><td>4000</td><td>98.85%</td>
-                <td>0.00%</td><td>24.82%</td>
-                <td><strong>0</strong></td><td>1887</td><td>0</td></tr><tr><td>视觉＋听觉</td><td>4000</td><td>98.40%</td>
-                <td>2.10%</td><td>19.43%</td>
-                <td><strong>29</strong></td><td>1818</td><td>0</td></tr><tr><td>视觉＋振动</td><td>4000</td><td>96.80%</td>
-                <td>0.00%</td><td>29.65%</td>
+          </tr></thead><tbody><tr><td>视觉＋听觉＋振动</td><td>4000</td><td>98.80%</td>
+                <td>0.00%</td><td>24.52%</td>
+                <td><strong>0</strong></td><td>1886</td><td>0</td></tr><tr><td>视觉＋听觉</td><td>4000</td><td>98.40%</td>
+                <td>2.10%</td><td>19.38%</td>
+                <td><strong>29</strong></td><td>1818</td><td>0</td></tr><tr><td>视觉＋振动</td><td>4000</td><td>96.65%</td>
+                <td>0.00%</td><td>29.53%</td>
                 <td><strong>14</strong></td><td>804</td><td>0</td></tr><tr><td>视觉</td><td>4000</td><td>72.55%</td>
                 <td>8.15%</td><td>100.00%</td>
-                <td><strong>0</strong></td><td>0</td><td>0</td></tr><tr><td>听觉＋振动</td><td>4000</td><td>99.05%</td>
+                <td><strong>0</strong></td><td>0</td><td>0</td></tr><tr><td>听觉＋振动</td><td>4000</td><td>99.00%</td>
                 <td>0.00%</td><td>4.45%</td>
                 <td><strong>2</strong></td><td>1889</td><td>0</td></tr><tr><td>听觉</td><td>4000</td><td>95.60%</td>
                 <td>7.70%</td><td>100.00%</td>
@@ -249,15 +270,15 @@ article,#stress{padding:16px}header{padding:16px}h1,h2{font-size:18px}header but
                 <td>—</td><td>100.00%</td>
                 <td><strong>0</strong></td><td>0</td><td>4000</td></tr></tbody></table></div><h3>信号受扰</h3><div class="scroll"><table><thead><tr><th>条件</th>
           <th>案例</th><th>异常召回</th><th>误报率</th><th>复核率</th><th>未复核漏检</th><th>高等级</th><th>无证据</th>
-          </tr></thead><tbody><tr><td>图像模糊</td><td>4000</td><td>97.55%</td>
-                <td>0.00%</td><td>34.73%</td>
-                <td><strong>1</strong></td><td>1870</td><td>0</td></tr><tr><td>音频加噪</td><td>4000</td><td>98.60%</td>
-                <td>0.00%</td><td>24.73%</td>
-                <td><strong>0</strong></td><td>1881</td><td>0</td></tr><tr><td>振动缺半日</td><td>4000</td><td>98.90%</td>
-                <td>0.10%</td><td>26.77%</td>
-                <td><strong>0</strong></td><td>1885</td><td>0</td></tr><tr><td>联合干扰</td><td>4000</td><td>97.45%</td>
-                <td>0.10%</td><td>36.43%</td>
-                <td><strong>1</strong></td><td>1858</td><td>0</td></tr></tbody></table></div>
+          </tr></thead><tbody><tr><td>图像模糊</td><td>4000</td><td>97.25%</td>
+                <td>0.00%</td><td>34.42%</td>
+                <td><strong>1</strong></td><td>1867</td><td>0</td></tr><tr><td>音频加噪</td><td>4000</td><td>98.55%</td>
+                <td>0.00%</td><td>24.62%</td>
+                <td><strong>0</strong></td><td>1878</td><td>0</td></tr><tr><td>振动缺半日</td><td>4000</td><td>98.85%</td>
+                <td>0.10%</td><td>26.47%</td>
+                <td><strong>0</strong></td><td>1883</td><td>0</td></tr><tr><td>联合干扰</td><td>4000</td><td>97.15%</td>
+                <td>0.10%</td><td>36.30%</td>
+                <td><strong>1</strong></td><td>1856</td><td>0</td></tr></tbody></table></div>
 <p>缺失和干扰实验复用同一批全正常与全异常各 2,000 例。图像高斯模糊半径 3 像素，音频叠加 10 dB 信噪比白噪声，振动屏蔽每天前 12 个小时的变化量。</p></div></main>
 <footer>模拟映射　·　SDNET2018 / DCASE 2020 Fan / KW51　·　仅供课程演示，工单描述来自巡检清单，严重度不能用于正式损伤鉴定。</footer>
 <script>

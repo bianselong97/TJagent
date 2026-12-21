@@ -20,6 +20,25 @@ class SeverityTest(unittest.TestCase):
         self.assertEqual(degree("visual", {"score": .01, "dark_fraction": .25}), 0)
         self.assertEqual(degree("audio", {"score": .1, "u": -1}), 0)
 
+    def test_sources_of_the_same_modality_are_told_apart(self):
+        policy = FusionPolicy.symmetric(dict(visual=.9, audio=.9, vibration=.9, impact_echo=.5, bearing=.5))
+        echo, fan = dict(score=.95, source="impact_echo"), dict(score=.95, u=1.0)
+        self.assertIsNone(degree("audio", echo))
+        self.assertEqual(degree("audio", fan), .5)
+        self.assertEqual(degree("vibration", dict(score=.9, source="bearing", level_db=10.)), .5)
+        crack = dict(score=.95, dark_fraction=.02)
+        a, b = (assess({"visual": crack, "audio": x}, policy) for x in (echo, fan))
+        self.assertLess(a["confidence"], b["confidence"])  # lower reliability of impact echo
+        self.assertAlmostEqual(a["degree"], .4)            # magnitude from the image only
+
+    def test_calibration_depends_on_the_sources(self):
+        r = dict(visual=.9, audio=.9, vibration=.9, impact_echo=.5, bearing=.5)
+        policy = FusionPolicy.symmetric(r, platt={"base": (1., 0.), "impact_echo": (1., 2.), "bearing": (1., -2.)})
+        crack = dict(score=.6, dark_fraction=.02)
+        base, echo = (assess(x, policy) for x in ({"visual": crack}, {"visual": crack, "audio": dict(score=.5, source="impact_echo")}))
+        self.assertAlmostEqual(base["probability"], base["pignistic"])
+        self.assertGreater(echo["probability"], echo["pignistic"])
+
     def test_magnitude_changes_severity_not_detection(self):
         lo, hi = [assess({"visual": dict(score=.95, dark_fraction=d)}, self.policy) for d in (.01, .04)]
         self.assertEqual(lo["probability"], hi["probability"])

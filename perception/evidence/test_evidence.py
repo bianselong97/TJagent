@@ -27,7 +27,7 @@ class ViewerTest(unittest.TestCase):
                 figure = FOLDER / item["figure"]
                 self.assertGreater(figure.stat().st_size, 1000)
                 self.assertIn(f'src="{oid}/{m}.png"', page)
-                if m == "audio":
+                if m == "audio" and order["defect_type"] in ("equipment_noise", "water_leakage"):  # fan recordings
                     self.assertGreater(figure.with_suffix(".wav").stat().st_size, 1000)
 
     def test_page_is_offline(self):

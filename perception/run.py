@@ -59,7 +59,7 @@ def sample_refs() -> dict:
     with open(DATA_DIR / "mapping.csv", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             refs[row["order_id"], row["modality"]] = (f"{row['window_start']} / {row['window_end']}"
-                                                      if row["modality"] == "vibration" else row["sample_ref"])
+                                                      if row["dataset"] == "KW51" else row["sample_ref"])
     return refs
 
 
@@ -105,8 +105,8 @@ def write_report(results, path: Path) -> None:
 def print_summary(results, kind) -> None:
     print("Evidence sources: " + ", ".join(f"{m}={kind[m]}" for m in MODALITIES))
     policy = load_policy()
-    print(f"Policy ({policy.source}): r_abnormal " + ", ".join(f"{m}={policy.reliability_abnormal[m]}" for m in MODALITIES)
-          + "; r_normal " + ", ".join(f"{m}={policy.reliability_normal[m]}" for m in MODALITIES))
+    print(f"Policy ({policy.source}): r_abnormal " + ", ".join(f"{s}={r}" for s, r in policy.reliability_abnormal.items())
+          + "; r_normal " + ", ".join(f"{s}={r}" for s, r in policy.reliability_normal.items()))
     print(f"                  aligned={policy.aligned}, platt={policy.platt}, safety_net={policy.safety_net}")
     head = f"{'order':<6}{'fac':<5}{'vis':>6}{'aud':>6}{'vib':>6}{'K':>7}{'theta':>7}{'P':>6}{'D':>6}{'sev':>6}{'conf':>6}  review"
     print("\n" + head)

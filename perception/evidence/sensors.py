@@ -1,4 +1,4 @@
-"""Re-run the three detectors on individual samples (CPU) for evidence figures, stress tests and uploads.
+"""Re-run the detectors on individual samples (CPU) for evidence figures, stress tests and uploads.
 
 Scores match the batch scoring scripts; the optional disturbances (image blur, audio
 white noise, masked vibration hours) are used only by fusion/stress.py.
@@ -13,9 +13,10 @@ import soundfile as sf
 import torch
 from PIL import ImageFilter
 
-from perception.audio import spectral
+from perception.audio import impact_echo, spectral
 from perception.audio.score import score_from_u
 from perception.paths import PROCESSED_DIR
+from perception.vibration import bearing
 from perception.vibration.score import hourly_change, load_hourly, window_evidence
 from perception.visual.dark import dark_regions
 from perception.visual.dataset import eval_transform, load_image
@@ -31,6 +32,8 @@ class Sensors:
         self.net, self.meta = load_checkpoint(torch.device("cpu"))
         self.transform = eval_transform()
         self.audio = json.loads(spectral.CHECKPOINT.read_text(encoding="utf8"))
+        self.echo = json.loads(impact_echo.CHECKPOINT.read_text(encoding="utf-8"))
+        self.fan_bearing = json.loads(bearing.CHECKPOINT.read_text(encoding="utf-8"))
         self.hourly, self.modes = load_hourly()
         self.change = hourly_change(self.hourly, self.modes)
 
@@ -74,6 +77,19 @@ class Sensors:
         if not draw:
             return entry
         return entry, (raw, wave, sr, spec, self.audio["machines"][machine])
+
+    # fold: specimen or bearing whose recordings were held out; "all" for uploads
+    def impact_echo(self, raw, *, fold="all"):
+        wave = impact_echo.parse(raw)
+        entry = dict(score=round(impact_echo.predict(wave, self.echo, fold), 2), supports_normal=True)
+        return entry, (wave, impact_echo.features(wave), self.echo["reference"], entry["score"])
+
+    def bearing(self, raw, *, fold="all"):
+        wave = bearing.parse(raw)
+        x = bearing.features(wave)
+        score, level = bearing.predict(x, self.fan_bearing, fold)
+        entry = dict(score=round(score, 2), level_db=round(level, 2), supports_normal=True)
+        return entry, (wave, x, self.fan_bearing, fold, entry)
 
     def vibration(self, group, *, remove=0, draw=False):
         values = self.change.loc[group.index].copy()

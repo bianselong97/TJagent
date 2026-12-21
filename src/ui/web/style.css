@@ -56,7 +56,7 @@ table{border-collapse:collapse}
 .opts button,#quick button{border:1px solid var(--bar);color:var(--navy);background:#fff;border-radius:16px;padding:3px 13px;font-size:15px}
 .opts button:hover:not(:disabled),#quick button:hover{background:var(--tint)}
 .opts button:disabled{opacity:.45;cursor:default}
-.score{display:grid;grid-template-columns:36px 1fr 40px;gap:8px;align-items:center;font-size:15px}
+.score{display:grid;grid-template-columns:62px 1fr 40px;gap:8px;align-items:center;font-size:15px}
 .score i{height:11px;background:#fff;border:1px solid var(--edge);border-radius:6px;overflow:hidden;display:block}
 .score b{display:block;height:100%;background:var(--bar)}
 #quick{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0;border-top:1px solid var(--edge)}
@@ -173,7 +173,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}dt{color:va
 #shifts td:not(:last-child){white-space:nowrap}
 #shifts td:last-child{font-size:14px;color:var(--grey)}
 #shifts tr.moved td{background:#E9F0F6}
-.score+.note{margin:0 0 6px 44px;font-size:13px;color:var(--grey);line-height:1.4}
+.score+.note{margin:0 0 6px 70px;font-size:13px;color:var(--grey);line-height:1.4}
 
 /* interface page */
 #flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;flex:1;min-height:0}

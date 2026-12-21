@@ -8,7 +8,9 @@ attaches the figures to the work orders and writes the offline viewer:
 Every mapped sample is re-scored on the CPU and drawn next to the model input: Grad-CAM
 and dark-structure candidates for images; waveform, mel spectrogram and model frequency
 bins for fan audio (with the original WAV); temperature-corrected modal frequency shifts
-for KW51. Scores are checked against the evidence files used by the fusion.
+for KW51; waveform and band energies for impact echo; high-pass waveform and position among
+the test bearings for fan bearings. Impact-echo and bearing samples are scored by the model
+that did not see their specimen or bearing. Scores are checked against the evidence files used by the fusion.
 """
 
 import argparse
@@ -17,8 +19,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from perception.audio.impact_echo import specimen
 from perception.fusion.fuse import load_evidence
-from perception.paths import DATA_DIR, PROCESSED_DIR
+from perception.paths import DATA_DIR, IE2020_RAW, PROCESSED_DIR, UORED_RAW
+from perception.vibration.bearing import bearing_id
 from . import figures
 from .sensors import Sensors
 
@@ -28,7 +32,14 @@ OUT_DIR = PROCESSED_DIR / "fusion" / "evidence"
 def observe(row, sensors: Sensors, folder: Path) -> dict:
     """Draw one mapped sample and return the re-computed entry."""
     m, ref = row.modality, row.sample_ref
-    if m == "visual":
+    draw = m
+    if row.dataset == "IE2020":
+        draw = "impact_echo"
+        entry, payload = sensors.impact_echo((IE2020_RAW / ref).read_bytes(), fold=specimen(ref))
+    elif row.dataset == "UORED-VAFCLS":
+        draw = "bearing"
+        entry, payload = sensors.bearing((UORED_RAW / ref).read_bytes(), fold=bearing_id(ref))
+    elif m == "visual":
         entry, payload = sensors.visual(ref, draw=True)
     elif m == "audio":
         machine = ref.split("_id_")[1].split("_")[0]
@@ -40,7 +51,7 @@ def observe(row, sensors: Sensors, folder: Path) -> dict:
         entry, payload = result
     else:
         raise ValueError(m)
-    getattr(figures, m)(payload, folder / f"{m}.png")
+    getattr(figures, draw)(payload, folder / f"{m}.png")
     return entry
 
 

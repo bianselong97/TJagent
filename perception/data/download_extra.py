@@ -8,21 +8,24 @@
 Both are licensed CC BY 4.0. Files are checked against the SHA-256 published by the
 repository. Run the command again to resume: complete files are skipped.
 The site sometimes refuses scripts (HTTP 403). The script then stops; download the
-dataset in a browser from the links above.
+dataset in a browser from the links above ("Download All") and import the archives.
 
 Usage (from the repository root):
     python -m perception.data.download_extra --list    # show sizes, download nothing
     python -m perception.data.download_extra
+    python -m perception.data.download_extra --zip archive.zip [more.zip]   # import browser downloads
 """
 
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -112,6 +115,31 @@ def fetch(item: dict, folder: Path) -> int:
     raise AssertionError("unreachable")
 
 
+def import_zip(archive: Path) -> int:
+    """Copy the needed files of a "Download All" archive. zipfile checks the CRC of each file."""
+    with zipfile.ZipFile(archive) as z:
+        for name, _, _, prefix, folder, expected in DATASETS:
+            # the archive may put everything below one more folder, named after the dataset
+            files = {i.filename[i.filename.index(prefix) + len(prefix):]: i for i in z.infolist()
+                     if not i.is_dir() and (i.filename.startswith(prefix) or f"/{prefix}" in i.filename)}
+            if not files:
+                continue
+            print(f"{name}: {len(files)} files -> {folder}", flush=True)
+            for path, info in files.items():
+                if any(p in ("", ".", "..") or set(p) & set('\\:') for p in path.split("/")):
+                    raise ValueError(f"unsafe path {path}")
+                target = folder / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                part = target.with_name(target.name + ".part")
+                with z.open(info) as r, open(part, "wb") as f:
+                    shutil.copyfileobj(r, f, 1 << 20)
+                part.replace(target)
+            print(f"  {len(files)}/{expected} files OK")
+            return 0 if len(files) == expected else 1
+    print(f"{archive.name}: no known dataset inside")
+    return 1
+
+
 def refused(error: Refused, dataset: str, version: int) -> int:
     print(f"\nStopped: the site refused the script ({error}). Files that are complete are kept.\n"
           f"Download in a browser instead: https://data.mendeley.com/datasets/{dataset}/{version}")
@@ -122,7 +150,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", action="store_true", help="show sizes only")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--zip", type=Path, nargs="+", help="import archives downloaded in a browser")
     args = parser.parse_args()
+    if args.zip:
+        return max(import_zip(z) for z in args.zip)
 
     failed = 0
     for name, dataset, version, prefix, folder, expected in DATASETS:

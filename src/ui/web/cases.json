@@ -50,10 +50,10 @@
     },
     "slight": {
      "order_id": "fan",
-     "probability": 0.92,
+     "probability": 0.93,
      "degree": 0.6,
      "severity": 0.55,
-     "confidence": 0.95,
+     "confidence": 0.94,
      "main_source": "audio",
      "severity_percentile": 0.02,
      "score": 0.64,
@@ -64,7 +64,7 @@
      "probability": 1.0,
      "degree": 1.0,
      "severity": 1.0,
-     "confidence": 0.95,
+     "confidence": 0.94,
      "main_source": "audio",
      "severity_percentile": 0.97,
      "score": 1.0,
@@ -171,8 +171,8 @@
    "pairs": 2000,
    "cracks": 15,
    "fans": 57,
-   "probability": 0.981,
-   "probability_tied": 0.019,
+   "probability": 0.979,
+   "probability_tied": 0.0195,
    "severity": 1.0,
    "clear": 1.0
   }

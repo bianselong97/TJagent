@@ -9,10 +9,15 @@ python -m perception.run. Supported files:
                                    timestamp, t_air_c, f3_hz, f5_hz, f6_hz, f9_hz, f13_hz;
                                    the last 24 hours are scored, earlier rows only
                                    provide the temperature history
+    text   (.txt)                  impact-echo recording on concrete, time and amplitude,
+                                   2000 rows at 200 kHz -> hidden-defect detector
+    MATLAB (.mat)                  10 s fan bearing vibration at 42 kHz, accelerometer in
+                                   the first column -> bearing detector
 
 Only evidence about the same object is fused. Files attached to an existing order
-add a source or replace the one of the same kind. Without an order, an image and a
-vibration table form one crack order, and a fan recording forms an order of its own.
+add a source or replace the one of the same modality. Without an order, an image, an
+impact-echo recording and a bridge vibration table form one crack order; a fan recording
+and a bearing recording form one fan order.
 The detectors cannot tell that an image or a recording is out of their scope.
 """
 
@@ -30,23 +35,26 @@ import soundfile as sf
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from perception.audio.features import SAMPLE_RATE
+from perception.audio.impact_echo import describe as describe_echo
 from perception.audio.score import describe as describe_sound
 from perception.evidence import figures
 from perception.evidence.sensors import Sensors
 from perception.fusion.compare import load_reference, summarise
-from perception.fusion.fuse import MEASURE_KEYS, MODALITIES, OrderFusion, claims_abnormal, fuse_all, fuse_order, load_policy
+from perception.fusion.fuse import MEASURE_KEYS, MODALITIES, SOURCES, OrderFusion, claims_abnormal, fuse_all, fuse_order, load_policy
 from perception.paths import PROCESSED_DIR
+from perception.vibration.bearing import describe as describe_bearing
 from perception.vibration.score import hourly_change, window_evidence
 from perception.vibration.temperature import TemperatureModel, deviation_index, frost_flag, smoothed_temperature
 from perception.visual.score import describe as describe_crack
 
-KINDS = {".jpg": "visual", ".jpeg": "visual", ".png": "visual", ".bmp": "visual", ".wav": "audio", ".csv": "vibration"}
-KIND_CN = {"visual": "图像", "audio": "声音", "vibration": "振动"}
+KINDS = {".jpg": "visual", ".jpeg": "visual", ".png": "visual", ".bmp": "visual", ".wav": "audio", ".csv": "vibration",
+         ".txt": "impact_echo", ".mat": "bearing"}  # file type -> evidence source
 SURFACE = {"T1": "wall", "B1": "deck", "B2": "deck", "E1": "pavement"}
 BRIDGES = ("B1", "B2", "E1")
 FAN_FACILITIES = ("T1",)
 DEFECTS = ("crack", "spalling", "pothole", "joint_damage", "water_leakage", "equipment_noise")
-FAN_DEFECTS = ("equipment_noise", "water_leakage")  # the fan recording stands in for the pump
+FAN_DEFECTS = ("equipment_noise", "water_leakage")  # the fan recordings stand in for the pump
+FAN_SOURCES = ("audio", "bearing")
 MAX_FILE_BYTES = 15 * 1024 * 1024
 MAX_PIXELS = 50_000_000
 CROP_SIZE = 256  # side of the training images
@@ -62,18 +70,22 @@ class UploadError(ValueError):
 def kind_of(name: str) -> str:
     suffix = Path(name).suffix.lower()
     if suffix not in KINDS:
-        raise UploadError(f"不支持 {name} 的格式。可以上传 jpg、png、bmp、wav 和 csv 文件。")
+        raise UploadError(f"不支持 {name} 的格式。可以上传 jpg、png、bmp、wav、csv、txt 和 mat 文件。")
     return KINDS[suffix]
 
 
-def check_scope(modality: str, facility: str, defect: str) -> None:
+def check_scope(source: str, facility: str, defect: str) -> None:
     """Refuse evidence that cannot describe the inspected object."""
-    if modality == "visual" and defect == "equipment_noise":
+    if source == "visual" and defect == "equipment_noise":
         raise UploadError("裂缝图像不能作为风机异响的证据，两者不是同一个对象。请单独上传图像。")
-    if modality == "audio" and (facility not in FAN_FACILITIES or defect not in FAN_DEFECTS):
+    if source == "audio" and (facility not in FAN_FACILITIES or defect not in FAN_DEFECTS):
         raise UploadError("声音模型只识别隧道风机，不能作为这张工单的证据。")
-    if modality == "vibration" and facility not in BRIDGES:
-        raise UploadError("振动模型只适用于桥梁和高架，不能用于隧道。")
+    if source == "bearing" and (facility not in FAN_FACILITIES or defect not in FAN_DEFECTS):
+        raise UploadError("轴承振动只能作为隧道风机的证据，不能用于这张工单。")
+    if source == "vibration" and facility not in BRIDGES:
+        raise UploadError("桥梁振动模型只适用于桥梁和高架，不能用于隧道。")
+    if source == "impact_echo" and defect in FAN_DEFECTS:
+        raise UploadError("敲击回波检测混凝土内部，不能作为这张工单的证据。")
 
 
 def decode(item) -> tuple[str, bytes]:
@@ -94,7 +106,7 @@ def decode(item) -> tuple[str, bytes]:
 
 def order_state(order: OrderFusion) -> dict:
     """What has to be kept to fuse the order again with another source."""
-    return {m: {**order.evidence[m], "measures": order.measures.get(m, {}),
+    return {m: {**order.evidence[m], "source": order.detectors.get(m, m), "measures": order.measures.get(m, {}),
                 "supports_normal": order.supports_normal.get(m, True)} for m in order.present()}
 
 
@@ -104,10 +116,11 @@ def read_state(state) -> dict:
     try:
         for m, s in state.items():
             score, measures = float(s["score"]), {k: float(v) for k, v in s["measures"].items()}
-            if m not in MODALITIES or not 0 <= score <= 1 or not set(measures) <= set(MEASURE_KEYS) \
+            source = s.get("source", m)
+            if m not in MODALITIES or SOURCES.get(source) != m or not 0 <= score <= 1 or not set(measures) <= set(MEASURE_KEYS) \
                     or not all(math.isfinite(v) for v in measures.values()):
                 raise ValueError(m)
-            out[m] = {"score": score, "note": str(s["note"]), "measures": measures,
+            out[m] = {"score": score, "note": str(s["note"]), "source": source, "measures": measures,
                       "supports_normal": bool(s["supports_normal"])}
     except (AttributeError, KeyError, TypeError, ValueError):
         raise UploadError("工单的已有证据不完整，不能补充新来源。") from None
@@ -160,6 +173,21 @@ class Assessor:
                 "note": describe_sound(entry["u"], "v2")}
         return item, payload, []
 
+    def impact_echo(self, name: str, raw: bytes, facility: str, fan) -> tuple[dict, tuple, list[str]]:
+        try:
+            entry, payload = self.sensors.impact_echo(raw)
+        except ValueError:
+            raise UploadError(f"{name} 不是可以使用的敲击回波记录。需要两列数字（时间、振幅），200 kHz，共 2000 行。") from None
+        return {"score": entry["score"], "supports_normal": True, "measures": {}, "note": describe_echo(entry["score"])}, payload, []
+
+    def bearing(self, name: str, raw: bytes, facility: str, fan) -> tuple[dict, tuple, list[str]]:
+        try:
+            entry, payload = self.sensors.bearing(raw)
+        except ValueError:
+            raise UploadError(f"{name} 不是可以使用的轴承振动记录。需要 10 秒、42 kHz 的 MAT 文件，第一列为加速度。") from None
+        return {"score": entry["score"], "supports_normal": True, "measures": {"level_db": entry["level_db"]},
+                "note": describe_bearing(entry["score"], entry["level_db"])}, payload, []
+
     def vibration(self, name: str, raw: bytes, facility: str, fan) -> tuple[dict, tuple, list[str]]:
         modes = self.temperature.modes
         columns = ["timestamp", "t_air_c", *modes]
@@ -201,7 +229,7 @@ class Assessor:
     # ------------------------------------------------------------- files -> orders
     def plan(self, kinds: list[str], facility: str, order: dict | None, next_id: int) -> list[dict]:
         """Which orders the files belong to: [{"order": OrderFusion, "kinds", "updated"}]."""
-        if len(set(kinds)) < len(kinds):
+        if len(set(kinds)) < len(kinds) or (order is not None and len({SOURCES[k] for k in kinds}) < len(kinds)):
             raise UploadError("同一类文件一次只能上传一个，请分开上传。")
         if order is not None:
             oid, defect, state = order.get("order_id"), order.get("defect_type"), order.get("state")
@@ -212,16 +240,17 @@ class Assessor:
             if state is None:
                 raise UploadError(f"{oid} 来自导入的文件，没有程度测量值，不能直接补充证据。请新建工单。")
             target = OrderFusion(oid, facility, defect)
-            for m, s in read_state(state).items():
-                self.attach(target, m, s)
+            for s in read_state(state).values():
+                self.attach(target, s["source"], s)
             groups = [{"order": target, "kinds": kinds, "updated": True}]
         else:
             if facility not in SURFACE:
                 raise UploadError("请先说明这些文件属于哪处设施。")
-            structure, fan = [k for k in kinds if k != "audio"], [k for k in kinds if k == "audio"]
-            if structure == ["vibration"]:
-                check_scope("vibration", facility, "crack")
-                raise UploadError("振动数据不能单独新建工单。请和裂缝图像一起上传，或补充到已有的桥梁工单。")
+            structure, fan = [k for k in kinds if k not in FAN_SOURCES], [k for k in kinds if k in FAN_SOURCES]
+            if structure and "visual" not in structure:
+                for k in structure:
+                    check_scope(k, facility, "crack")
+                raise UploadError("桥梁振动和敲击回波不能单独新建工单。请和裂缝图像一起上传，或补充到已有的工单。")
             groups = []
             for members, defect in ((structure, "crack"), (fan, "equipment_noise")):
                 if members:
@@ -235,7 +264,9 @@ class Assessor:
         return groups
 
     @staticmethod
-    def attach(order: OrderFusion, modality: str, item: dict) -> None:
+    def attach(order: OrderFusion, source: str, item: dict) -> None:
+        modality = SOURCES[source]
+        order.detectors[modality] = source
         order.evidence[modality] = {"score": item["score"], "note": item["note"]}
         order.measures[modality] = item["measures"]
         order.supports_normal[modality] = item["supports_normal"]
@@ -257,14 +288,14 @@ class Assessor:
         with tempfile.TemporaryDirectory() as folder:
             for g in groups:
                 target, warnings, drawn = g["order"], [], {}
-                replaced = [m for m in g["kinds"] if m in target.present()]
-                for m in g["kinds"]:
-                    item, payload, notes = getattr(self, m)(*loaded[m], target.facility_id, request.get("fan"))
-                    path = Path(folder) / f"{target.order_id}_{m}.png"
-                    getattr(figures, m)(payload, path)
-                    drawn[m] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+                replaced = [SOURCES[k] for k in g["kinds"] if SOURCES[k] in target.present()]
+                for k in g["kinds"]:
+                    item, payload, notes = getattr(self, k)(*loaded[k], target.facility_id, request.get("fan"))
+                    path = Path(folder) / f"{target.order_id}_{k}.png"
+                    getattr(figures, k)(payload, path)
+                    drawn[SOURCES[k]] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
                     warnings += notes
-                    self.attach(target, m, item)
+                    self.attach(target, k, item)
                 for m in MODALITIES:
                     target.evidence.setdefault(m, None)
                 fuse_order(target, self.policy)
@@ -272,8 +303,7 @@ class Assessor:
         return out
 
     def result(self, o: OrderFusion, updated: bool, replaced: list[str], warnings: list[str], drawn: dict) -> dict:
-        items = {m: {"score": o.evidence[m]["score"], "supports_normal": o.supports_normal[m], **o.measures[m]}
-                 for m in o.present()}
+        items = {m: o.item(m) for m in o.present()}
         return {
             "record": o.to_output(),
             "summary": summarise(o.order_id, items, o.probability, o.degrees, o.severity, o.confidence, self.reference),

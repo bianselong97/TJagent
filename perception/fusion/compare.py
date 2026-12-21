@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from perception.fusion.fuse import (CLAIM_SCORE, DEGREE_ANCHORS, MODALITIES, REVIEW_CONFIDENCE,
-                                    FusionPolicy, assess, load_policy)
+                                    FusionPolicy, assess, load_policy, source_of)
 from perception.paths import PROCESSED_DIR, SEED
 
 FUSION_DIR = PROCESSED_DIR / "fusion"
@@ -52,10 +52,13 @@ def load_reference() -> dict | None:
 
 def magnitude_percentile(modality: str, item: dict, reference: dict) -> float:
     """Share of detected abnormal samples with a smaller magnitude, in [0, 1]."""
-    value = item.get(DEGREE_ANCHORS[modality][0])
-    if value is None or value <= 0 or (modality == "visual" and item["score"] < CLAIM_SCORE):
+    source = source_of(modality, item)
+    if source not in DEGREE_ANCHORS:
         return 0.0
-    q = np.asarray(reference[modality])
+    value = item.get(DEGREE_ANCHORS[source][0])
+    if value is None or value <= 0 or (source == "visual" and item["score"] < CLAIM_SCORE):
+        return 0.0
+    q = np.asarray(reference[source])
     return float(np.interp(value, q, np.linspace(0, 1, len(q))))
 
 
@@ -105,7 +108,7 @@ def rank_facilities(results, reference: dict | None) -> list[dict]:
     for fid, orders in facilities.items():
         rows = []
         for r in orders:
-            items = {m: {"score": r.evidence[m]["score"], **r.measures.get(m, {})} for m in r.present()}
+            items = {m: r.item(m) for m in r.present()}
             rows.append(summarise(r.order_id, items, r.probability, r.degrees, r.severity, r.confidence, reference))
         rows.sort(key=lambda x: (-x["severity"], -(x["severity_percentile"] or 0), x["order_id"]))
         out.append({
@@ -120,7 +123,7 @@ def rank_facilities(results, reference: dict | None) -> list[dict]:
 
 # ----------------------------------------------------------------- reference, test and cases
 def magnitude_tables() -> dict[str, pd.DataFrame]:
-    """Magnitudes of the detected abnormal test samples (visual, audio) or days (vibration)."""
+    """Magnitudes of the detected abnormal test samples, or days for the bridge vibration."""
     from perception.vibration.score import MAX_FROST_SHARE, hourly_change, load_hourly, score_from_change
     from perception.visual.dark import dark_fraction
 
@@ -134,7 +137,9 @@ def magnitude_tables() -> dict[str, pd.DataFrame]:
     frost = hourly["frost"].resample("1D").mean()
     daily = daily[(frost.reindex(daily.index) <= MAX_FROST_SHARE) & (daily > 0)]
     b = pd.DataFrame({"change_pct": daily, "score": daily.map(score_from_change)})
-    return {"visual": v, "audio": a, "vibration": b}
+    f = pd.read_csv(PROCESSED_DIR / "vibration" / "bearing_scores.csv")
+    f = f[(f.label == 1) & (f.score >= CLAIM_SCORE)].reset_index(drop=True)
+    return {"visual": v, "audio": a, "vibration": b, "bearing": f}
 
 
 def write_reference(tables) -> dict:

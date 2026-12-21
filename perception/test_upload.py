@@ -14,14 +14,17 @@ import pandas as pd
 import soundfile as sf
 from PIL import Image
 
+from perception.audio import impact_echo
 from perception.audio.spectral import CHECKPOINT, ZIP_PATH
 from perception.fusion.fuse import RELIABILITY_PATH
-from perception.paths import DATA_DIR, KW51_MODES
+from perception.paths import DATA_DIR, IE2020_RAW, KW51_MODES, UORED_RAW
 from perception.schema.validate import check_rules, check_schema
+from perception.vibration import bearing
 from perception.visual.dataset import IMAGE_ROOT
 from perception.visual.model import WEIGHTS_PATH
 
-READY = all(p.exists() for p in (CHECKPOINT, ZIP_PATH, RELIABILITY_PATH, KW51_MODES, IMAGE_ROOT, WEIGHTS_PATH))
+READY = all(p.exists() for p in (CHECKPOINT, ZIP_PATH, RELIABILITY_PATH, KW51_MODES, IMAGE_ROOT, WEIGHTS_PATH,
+                                     IE2020_RAW, UORED_RAW, impact_echo.CHECKPOINT, bearing.CHECKPOINT))
 
 
 def as_file(name: str, raw: bytes) -> dict:
@@ -49,6 +52,10 @@ class UploadTest(unittest.TestCase):
         row = self.rows[order_id, modality]
         if modality == "visual":
             return as_file("photo.jpg", (IMAGE_ROOT / row.sample_ref).read_bytes())
+        if row.dataset == "IE2020":
+            return as_file("echo.txt", (IE2020_RAW / row.sample_ref).read_bytes())
+        if row.dataset == "UORED-VAFCLS":
+            return as_file("bearing.mat", (UORED_RAW / row.sample_ref).read_bytes())
         if modality == "audio":
             with zipfile.ZipFile(ZIP_PATH) as z:
                 return as_file("clip.wav", z.read(row.sample_ref))
@@ -65,17 +72,22 @@ class UploadTest(unittest.TestCase):
             self.perceive(files, **request)
 
     def test_uploads_reproduce_the_published_orders(self):
+        # Uploads use the detectors trained on all specimens and bearings, the published scores are
+        # out of fold, so orders with an impact-echo or bearing source can differ a little.
         for oid, base in self.assessor.base.items():
             if base.defect_type not in ("crack", "equipment_noise"):
                 continue
             fan = None
-            if (oid, "audio") in self.rows:
+            exact = not any(s in ("impact_echo", "bearing") for s in base.detectors.values())
+            if base.defect_type == "equipment_noise":
                 fan = self.rows[oid, "audio"].sample_ref.split("_id_")[1][:2]
             [o] = self.perceive([self.sample(oid, m) for m in base.present()], facility=base.facility_id, fan=fan)
             with self.subTest(oid):
-                self.assertAlmostEqual(o["record"]["severity"], base.severity, delta=0.011)
-                self.assertAlmostEqual(o["record"]["confidence"], base.confidence, delta=0.011)
-                self.assertEqual(o["record"]["need_review"], base.need_review)
+                self.assertAlmostEqual(o["record"]["severity"], base.severity, delta=0.011 if exact else 0.05)
+                self.assertAlmostEqual(o["record"]["confidence"], base.confidence, delta=0.011 if exact else 0.15)
+                if exact:
+                    self.assertEqual(o["record"]["need_review"], base.need_review)
+                self.assertEqual({m: s["source"] for m, s in o["state"].items()}, base.detectors)
                 self.assertEqual(o["record"]["order_id"], "W011")
 
     def test_different_objects_become_separate_orders(self):
@@ -94,7 +106,30 @@ class UploadTest(unittest.TestCase):
         [second] = self.perceive([self.sample("W001", "vibration")], order=order)
         self.assertTrue(second["updated"])
         self.assertFalse(second["record"]["need_review"])
-        self.assertAlmostEqual(second["record"]["severity"], self.assessor.base["W001"].severity, delta=0.011)
+        order["state"] = json.loads(json.dumps(second["state"]))
+        [third] = self.perceive([self.sample("W001", "audio")], order=order)
+        self.assertEqual(third["state"]["audio"]["source"], "impact_echo")
+        self.assertAlmostEqual(third["record"]["severity"], self.assessor.base["W001"].severity, delta=0.011)
+
+    def test_impact_echo_and_bearing_uploads(self):
+        photo, echo, clip, mat = (self.sample("W006", "visual"), self.sample("W006", "audio"),
+                                  self.sample("W005", "audio"), self.sample("W005", "vibration"))
+        crack, fan = self.perceive([photo, echo, clip, mat], facility="T1", fan="06")
+        self.assertEqual(set(crack["state"]), {"visual", "audio"})
+        self.assertEqual({m: s["source"] for m, s in fan["state"].items()}, {"audio": "audio", "vibration": "bearing"})
+        [alone] = self.perceive([mat], facility="T1")
+        self.assertEqual(alone["record"]["defect_type"], "equipment_noise")
+        self.assertTrue(alone["record"]["need_review"])
+
+        self.rejected("不能单独新建", [echo], facility="T1")
+        self.rejected("只能作为隧道风机", [mat], facility="B1")
+        order = {"order_id": "W005", "facility_id": "T1", "defect_type": "equipment_noise", "state": None}
+        self.rejected("检测混凝土内部", [echo], order=order)
+        self.rejected("敲击回波记录", [photo, as_file("a.txt", b"1 2\n3 4\n")], facility="T1")
+        self.rejected("敲击回波记录", [photo, as_file("a.txt", "说明".encode())], facility="T1")
+        self.rejected("轴承振动记录", [as_file("a.mat", b"not a table")], facility="T1")
+        state = {"visual": {**crack["state"]["visual"], "source": "bearing"}}
+        self.rejected("证据不完整", [echo], order={"order_id": "W011", "facility_id": "T1", "defect_type": "crack", "state": state})
 
     def test_published_order_can_be_updated(self):
         order = {"order_id": "W004", "facility_id": "B2", "defect_type": "crack", "state": None}
