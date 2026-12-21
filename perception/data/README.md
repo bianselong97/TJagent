@@ -14,6 +14,15 @@
 | 振动 | KW51 railway bridge monitoring data | `trackedmodes.zip`、`matlab-functions.zip`、`readme.txt` | 12.9 MB | Zenodo 3745914，https://zenodo.org/records/3745914 | CC BY-NC-SA 4.0 |
 | 听觉 | DCASE 2020 Task 2 Development Dataset（风机） | `dev_data_fan.zip` | 1354.8 MB | Zenodo 3678171，https://zenodo.org/records/3678171 | CC BY-NC-SA 4.0 |
 
+待接入（已确定来源，尚未用于融合，也不影响当前结果）：
+
+| 用途 | 数据集 | 使用的文件 | 大小 | 来源 | 许可证 |
+|---|---|---|---|---|---|
+| 风机振动与声音 | UORED-VAFCLS（渥太华大学轴承数据） | 60 个 `.mat` | 303 MB | Mendeley Data，https://doi.org/10.17632/y2px5tg92h.5 | CC BY 4.0 |
+| 混凝土敲击回波 | IE2020 | 2016 个 `.txt` | 103 MB | Mendeley Data，https://doi.org/10.17632/pnyn2ccfhg.1 | CC BY 4.0 |
+
+下载：`python -m perception.data.download_extra`，自动校验 SHA-256；中断后重新运行会跳过已完成的文件。
+
 引用：
 
 - SDNET2018：Maguire, M., Dorafshan, S., Thomas, R. J. SDNET2018: A concrete crack image dataset for machine learning applications. Utah State University, 2018.
@@ -27,7 +36,9 @@ data/
 ├── raw/                      原始数据，不入库（.gitignore）
 │   ├── visual/sdnet2018/
 │   ├── vibration/kw51/
-│   └── audio/dcase2020_fan/
+│   ├── vibration/uored/          待接入
+│   ├── audio/dcase2020_fan/
+│   └── audio/ie2020/             待接入
 ├── processed/                预处理结果，不入库，可由脚本重新生成
 │   ├── visual/sdnet2018_index.csv
 │   └── vibration/
@@ -37,6 +48,7 @@ data/
 │       └── kw51_temperature_correction.png
 ├── mapping.csv               公开样本 → 设施 → 工单 的映射（入库）
 ├── verify_raw.py
+├── download_extra.py         下载待接入的两套数据
 ├── prepare_visual.py
 └── prepare_vibration.py
 ```

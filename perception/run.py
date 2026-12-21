@@ -8,6 +8,9 @@ Evidence figures rendered by python -m perception.evidence are attached to each
 work order ("figure", relative to the work-order file) and copied, together with
 an offline viewer (evidence/index.html), next to the output file.
 
+facility_ranking.json, written next to the output file, ranks the orders of each facility
+on the common severity scale (fusion/compare.py).
+
 Publishing to shared/ is refused while any modality still uses placeholder
 evidence (unless --allow-placeholder) or while evidence figures are missing
 (unless --no-figures).
@@ -21,6 +24,7 @@ import sys
 from pathlib import Path
 
 from perception.evidence.viewer import render
+from perception.fusion.compare import load_reference, rank_facilities
 from perception.fusion.fuse import MODALITIES, fuse_all, load_orders, load_policy
 from perception.paths import DATA_DIR, PROCESSED_DIR, REPO_ROOT, SHARED_DIR
 from perception.schema.validate import check_rules, check_schema
@@ -152,6 +156,14 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(orders, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     write_report(results, FUSION_DIR / "fusion_report.csv")
+    ranking = rank_facilities(results, load_reference())
+    (out.parent / "facility_ranking.json").write_text(
+        json.dumps(ranking, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("\nMost severe order per facility")
+    for f in ranking:
+        top = f["ranking"][0]
+        verdicts = [c["verdict"] for c in f["comparisons"] if c["more_severe"] == top["order_id"]]
+        print(f"  {f['facility_id']}: {top['order_id']} severity={top['severity']:.2f}  {', '.join(verdicts)}")
     print(f"\nValidated and written: {out}")
     if figures:
         write_viewer(results, out.parent / "evidence")

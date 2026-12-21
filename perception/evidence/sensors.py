@@ -1,4 +1,4 @@
-"""Re-run the three detectors on individual samples (CPU) for evidence figures and stress tests.
+"""Re-run the three detectors on individual samples (CPU) for evidence figures, stress tests and uploads.
 
 Scores match the batch scoring scripts; the optional disturbances (image blur, audio
 white noise, masked vibration hours) are used only by fusion/stress.py.
@@ -38,6 +38,9 @@ class Sensors:
         image = load_image(path)
         if blur:
             image = image.filter(ImageFilter.GaussianBlur(radius=blur))
+        return self.score_image(image, draw=draw)
+
+    def score_image(self, image, *, draw=False):
         mask = dark_regions(image)
         with torch.no_grad():
             x = self.transform(image).unsqueeze(0)
@@ -58,6 +61,9 @@ class Sensors:
     def sound(self, file, machine, *, rng=None, draw=False):
         with zipfile.ZipFile(spectral.ZIP_PATH) as z:
             raw = z.read(file)
+        return self.score_sound(raw, machine, rng=rng, draw=draw)
+
+    def score_sound(self, raw, machine, *, rng=None, draw=False):
         wave, sr = sf.read(io.BytesIO(raw), dtype="float32")
         if rng is not None:
             noise = rng.normal(size=len(wave))

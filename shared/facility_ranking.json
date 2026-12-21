@@ -1,0 +1,241 @@
+[
+  {
+    "facility_id": "B1",
+    "sources": {
+      "visual": [
+        "W001",
+        "W002"
+      ],
+      "audio": [],
+      "vibration": [
+        "W001",
+        "W002"
+      ]
+    },
+    "single_source_orders": [],
+    "ranking": [
+      {
+        "order_id": "W001",
+        "probability": 1.0,
+        "degree": 0.83,
+        "severity": 0.83,
+        "confidence": 0.99,
+        "main_source": "vibration",
+        "severity_percentile": 0.86
+      },
+      {
+        "order_id": "W002",
+        "probability": 1.0,
+        "degree": 0.4,
+        "severity": 0.4,
+        "confidence": 0.97,
+        "main_source": "visual",
+        "severity_percentile": 0.79
+      }
+    ],
+    "comparisons": [
+      {
+        "more_severe": "W001",
+        "less_severe": "W002",
+        "verdict": "clear",
+        "gap": 0.43,
+        "ratio": 2.07,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "facility_id": "B2",
+    "sources": {
+      "visual": [
+        "W003",
+        "W004"
+      ],
+      "audio": [],
+      "vibration": [
+        "W003",
+        "W004"
+      ]
+    },
+    "single_source_orders": [],
+    "ranking": [
+      {
+        "order_id": "W004",
+        "probability": 0.99,
+        "degree": 0.94,
+        "severity": 0.94,
+        "confidence": 0.47,
+        "main_source": "vibration",
+        "severity_percentile": 0.96
+      },
+      {
+        "order_id": "W003",
+        "probability": 0.0,
+        "degree": 0.0,
+        "severity": 0.0,
+        "confidence": 0.92,
+        "main_source": null,
+        "severity_percentile": 0.0
+      }
+    ],
+    "comparisons": [
+      {
+        "more_severe": "W004",
+        "less_severe": "W003",
+        "verdict": "tentative",
+        "gap": 0.94,
+        "ratio": null,
+        "reasons": [
+          "W004 置信度低于 0.60"
+        ]
+      }
+    ]
+  },
+  {
+    "facility_id": "T1",
+    "sources": {
+      "visual": [
+        "W006",
+        "W007"
+      ],
+      "audio": [
+        "W005",
+        "W007"
+      ],
+      "vibration": []
+    },
+    "single_source_orders": [
+      "W005",
+      "W006"
+    ],
+    "ranking": [
+      {
+        "order_id": "W005",
+        "probability": 1.0,
+        "degree": 1.0,
+        "severity": 1.0,
+        "confidence": 0.95,
+        "main_source": "audio",
+        "severity_percentile": 0.81
+      },
+      {
+        "order_id": "W006",
+        "probability": 1.0,
+        "degree": 0.55,
+        "severity": 0.55,
+        "confidence": 0.95,
+        "main_source": "visual",
+        "severity_percentile": 0.9
+      },
+      {
+        "order_id": "W007",
+        "probability": 0.09,
+        "degree": 0.41,
+        "severity": 0.04,
+        "confidence": 0.77,
+        "main_source": "audio",
+        "severity_percentile": 0.0
+      }
+    ],
+    "comparisons": [
+      {
+        "more_severe": "W005",
+        "less_severe": "W006",
+        "verdict": "tentative",
+        "gap": 0.45,
+        "ratio": 1.82,
+        "reasons": [
+          "按同类分位数比较，结论相反"
+        ]
+      },
+      {
+        "more_severe": "W005",
+        "less_severe": "W007",
+        "verdict": "clear",
+        "gap": 0.96,
+        "ratio": 25.0,
+        "reasons": []
+      },
+      {
+        "more_severe": "W006",
+        "less_severe": "W007",
+        "verdict": "clear",
+        "gap": 0.51,
+        "ratio": 13.75,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "facility_id": "E1",
+    "sources": {
+      "visual": [
+        "W008",
+        "W009",
+        "W010"
+      ],
+      "audio": [],
+      "vibration": [
+        "W008",
+        "W009",
+        "W010"
+      ]
+    },
+    "single_source_orders": [],
+    "ranking": [
+      {
+        "order_id": "W008",
+        "probability": 1.0,
+        "degree": 1.0,
+        "severity": 1.0,
+        "confidence": 0.96,
+        "main_source": "visual",
+        "severity_percentile": 0.99
+      },
+      {
+        "order_id": "W009",
+        "probability": 1.0,
+        "degree": 0.4,
+        "severity": 0.4,
+        "confidence": 0.97,
+        "main_source": "vibration",
+        "severity_percentile": 0.63
+      },
+      {
+        "order_id": "W010",
+        "probability": 0.0,
+        "degree": 0.0,
+        "severity": 0.0,
+        "confidence": 0.95,
+        "main_source": null,
+        "severity_percentile": 0.0
+      }
+    ],
+    "comparisons": [
+      {
+        "more_severe": "W008",
+        "less_severe": "W009",
+        "verdict": "clear",
+        "gap": 0.6,
+        "ratio": 2.5,
+        "reasons": []
+      },
+      {
+        "more_severe": "W008",
+        "less_severe": "W010",
+        "verdict": "clear",
+        "gap": 1.0,
+        "ratio": null,
+        "reasons": []
+      },
+      {
+        "more_severe": "W009",
+        "less_severe": "W010",
+        "verdict": "clear",
+        "gap": 0.4,
+        "ratio": null,
+        "reasons": []
+      }
+    ]
+  }
+]

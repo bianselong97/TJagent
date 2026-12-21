@@ -16,6 +16,8 @@ SHARED_DIR = REPO_ROOT / "shared"
 SDNET_RAW = RAW_DIR / "visual" / "sdnet2018"
 KW51_RAW = RAW_DIR / "vibration" / "kw51"
 DCASE_FAN_RAW = RAW_DIR / "audio" / "dcase2020_fan"
+UORED_RAW = RAW_DIR / "vibration" / "uored"  # bearing vibration and sound
+IE2020_RAW = RAW_DIR / "audio" / "ie2020"  # impact echo on concrete
 
 # Processed outputs
 SDNET_INDEX = PROCESSED_DIR / "visual" / "sdnet2018_index.csv"
