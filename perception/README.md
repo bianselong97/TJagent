@@ -18,7 +18,7 @@ perception/
 ├── requirements.txt        依赖（版本已固定）
 ├── setup_env.bat           Windows 一键安装脚本
 ├── paths.py                路径与随机种子（SEED = 42）
-├── serve.py                本机识别服务：为演示页面的上传功能提供模型推理
+├── serve.py                本机服务：打开前端页面，并为上传功能提供模型推理
 ├── upload.py               上传文件的检查、打分与融合
 ├── run.py                  融合入口：生成并校验 work_orders.json
 ├── data/                   数据准备脚本、mapping.csv、orders.csv，详见 data/README.md
@@ -173,7 +173,7 @@ addpath('perception/fusion'); plot_figures
 
 ### 上传文件并更新工单
 
-`python -m perception.serve` 启动本机识别服务并打开演示页面（默认读取仓库上一级目录的 `智能体对话演示.html`，其他位置用 `--page` 指定）。上传的文件使用与 `perception.run` 相同的模型、融合参数和严重度规则，服务只监听 `127.0.0.1`，不保存上传的文件。
+`python -m perception.serve` 启动本机服务并打开前端页面，说明见 [src/ui/README.md](../src/ui/README.md)。上传的文件使用与 `perception.run` 相同的模型、融合参数和严重度规则，服务只监听 `127.0.0.1`。没有安装依赖或缺少模型时，页面仍可打开，只是不能识别上传的文件。
 
 | 文件 | 要求 | 适用范围 |
 |---|---|---|
@@ -184,8 +184,8 @@ addpath('perception/fusion'); plot_figures
 - 只融合同一对象的证据：图像与振动合成一张裂缝工单，风机录音单独成单；写明工单号时，补充或替换该工单的对应来源
 - 没有任何来源报警且异常概率低于 0.50 时，不新建工单
 - 模型不能判断上传内容是否属于其识别范围，例如无法发现照片拍的不是混凝土
-- 更新后的工单只保留在演示页面中，不写入 `shared/`；排班由页面内的简化程序计算
-- 测试：`python -m unittest perception.test_upload`（需要训练好的模型和原始数据）
+- 更新后的工单（含证据图和录音）保存在本机的 `runtime/session.json`，不写入 `shared/`，也不入库
+- 测试：`python -m unittest perception.test_upload`（需要训练好的模型和原始数据），`python -m unittest perception.test_serve`（不需要模型）
 
 ## 5. 工单字段
 

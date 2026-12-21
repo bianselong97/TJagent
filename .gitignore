@@ -34,3 +34,6 @@ perception/runs/
 *.tar
 *.tar.gz
 *.7z
+
+# Front end: saved state of the page
+runtime/

@@ -1,31 +1,45 @@
-"""Local service behind the demo page: scores uploaded files with the trained models.
+"""Local service behind the front end in src/ui/web.
 
 Usage (from the repository root):
     python -m perception.serve                       # opens http://127.0.0.1:8765 in the browser
-    python -m perception.serve --page path/to/page.html --port 8765 --no-browser
+    python -m perception.serve --port 8765 --no-browser
+    python -m perception.serve --no-models           # everything except scoring uploads
+    python -m perception.serve --page page.html      # serve another single-file page
 
-    GET  /               the demo page
-    GET  /api/health     {"service": "perception"}
+    GET  /               the front end (index.html, app.js, style.css, cases.json)
+    GET  /shared/...     files below shared/: work orders, facilities, plan, evidence
+    GET  /api/health     {"service": "perception", "models": true or false}
+    GET  /api/session    {"session": ...}, the state saved by the page, or null
+    POST /api/session    {"session": ...}, replaces the saved state
     POST /api/perceive   {"files": [{"name", "data" (base64)}], "facility", "order", "fan", "next_id"}
                          -> {"orders": [...]} or {"error": "..."}, see perception/upload.py
 
 The server listens on the loopback address only and answers only requests from its own
-page. Uploaded files are processed in memory and are not stored; figures are drawn in a
-temporary folder that is removed after each request.
+page. shared/ is never written. The page saves its state, including uploaded recordings
+and the figures of uploaded orders, in runtime/session.json, which git ignores.
+
+Without the packages or model weights the service still starts, using only the standard
+library; scoring uploads is then switched off.
 """
 
 import argparse
 import json
+import os
+import re
 import sys
 import threading
 import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
-from perception.paths import REPO_ROOT
+from perception.paths import REPO_ROOT, SHARED_DIR
 
-DEFAULT_PAGE = REPO_ROOT.parent / "智能体对话演示.html"
+UI_DIR = REPO_ROOT / "src" / "ui" / "web"
+SESSION_FILE = REPO_ROOT / "runtime" / "session.json"
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+         ".json": "application/json; charset=utf-8", ".png": "image/png", ".wav": "audio/wav"}
 HOST = "127.0.0.1"
 MAX_BODY = 64 * 1024 * 1024
 
@@ -34,9 +48,9 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False  # on Windows, reuse would let two servers share the port
     daemon_threads = True
 
-    def __init__(self, port: int, page: Path, assessor):
+    def __init__(self, port: int, page: Path, assessor=None, session: Path = SESSION_FILE):
         super().__init__((HOST, port), Handler)
-        self.page, self.assessor = page, assessor
+        self.page, self.assessor, self.session = page, assessor, session
         self.lock = threading.Lock()  # the models and matplotlib are not thread-safe
         self.hosts = {f"{name}:{self.server_address[1]}" for name in (HOST, "localhost")}
 
@@ -48,12 +62,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, status: int, body: bytes, content_type: str) -> None:
+    def reply(self, status: int, body: bytes, content_type: str, headers: dict | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Accept-Ranges", "bytes")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -71,23 +88,56 @@ class Handler(BaseHTTPRequestHandler):
         self.json(403, {"error": "只接受本页面的请求。"})
         return False
 
+    def find(self, path: str) -> Path | None:
+        """The file behind a url. Only files of the front end and of shared/ are served."""
+        if path in ("/", "/index.html"):
+            return self.server.page
+        root, name = (SHARED_DIR, path.removeprefix("/shared/")) if path.startswith("/shared/") else (UI_DIR, path[1:])
+        if set(name) & set('\\:\0'):
+            return None
+        file = (root / name).resolve()
+        return file if file.is_relative_to(root.resolve()) and file.suffix in TYPES and file.is_file() else None
+
+    def file(self, path: Path) -> None:
+        """Send a file, or the requested part of it, which audio players need for seeking."""
+        body, total = path.read_bytes(), path.stat().st_size
+        part = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        if not part or int(part[1]) >= total:
+            return self.reply(200, body, TYPES[path.suffix.lower()])
+        first, last = int(part[1]), min(int(part[2] or total - 1), total - 1)
+        self.reply(206, body[first:last + 1], TYPES[path.suffix.lower()], {"Content-Range": f"bytes {first}-{last}/{total}"})
+
     def do_GET(self):
         if not self.allowed():
             return
-        if self.path == "/api/health":
-            self.json(200, {"service": "perception"})
-        elif self.path in ("/", "/index.html"):
-            self.reply(200, self.server.page.read_bytes(), "text/html; charset=utf-8")
+        path = unquote(urlsplit(self.path).path)
+        if path == "/api/health":
+            self.json(200, {"service": "perception", "models": self.server.assessor is not None})
+        elif path == "/api/session":
+            try:
+                session = json.loads(self.server.session.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                session = None
+            self.json(200, {"session": session})
+        elif file := self.find(path):
+            self.file(file)
         else:
             self.json(404, {"error": "没有这个地址。"})
 
-    def do_POST(self):
-        from perception.upload import UploadError
+    def save(self, session) -> None:
+        file = self.server.session
+        file.parent.mkdir(exist_ok=True)
+        part = file.with_suffix(".part")
+        with self.server.lock:
+            part.write_text(json.dumps(session, ensure_ascii=False), encoding="utf-8")
+            os.replace(part, file)
+        self.json(200, {"saved": True})
 
+    def do_POST(self):
         if not self.allowed():
             return
         length = self.headers.get("Content-Length", "")
-        if self.path != "/api/perceive" or self.headers.get_content_type() != "application/json" or not length.isdigit():
+        if self.path not in ("/api/perceive", "/api/session") or self.headers.get_content_type() != "application/json" or not length.isdigit():
             self.close_connection = True
             return self.json(400, {"error": "请求格式不正确。"})
         if int(length) > MAX_BODY:
@@ -95,8 +145,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(413, {"error": "上传的文件太大。"})
         try:
             request = json.loads(self.rfile.read(int(length)))
-            if not isinstance(request, dict):
-                raise UploadError("请求格式不正确。")
+        except ValueError:
+            request = None
+        if not isinstance(request, dict):
+            return self.json(400, {"error": "请求格式不正确。"})
+        if self.path == "/api/session":
+            if not isinstance(request.get("session"), dict):
+                return self.json(400, {"error": "请求格式不正确。"})
+            return self.save(request["session"])
+        if self.server.assessor is None:
+            return self.json(503, {"error": "这台电脑没有载入识别模型。"})
+        from perception.upload import UploadError
+        try:
             with self.server.lock:
                 orders = self.server.assessor.perceive(request)
         except UploadError as e:
@@ -114,19 +174,30 @@ class Handler(BaseHTTPRequestHandler):
         self.json(200, {"orders": orders})
 
 
+def load_models():
+    """The scorer for uploads, or None when packages, weights or processed data are missing."""
+    print("Loading models ...", flush=True)
+    try:
+        from perception.upload import Assessor
+        return Assessor()
+    except (ImportError, FileNotFoundError) as e:
+        print(f"Models not loaded: {e}\nThe page works, but photos, recordings and vibration tables cannot be scored.\n"
+              "See perception/README.md for the setup.", flush=True)
+        return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--page", type=Path, default=DEFAULT_PAGE)
+    parser.add_argument("--page", type=Path, default=UI_DIR / "index.html")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--no-models", action="store_true")
     args = parser.parse_args()
     if not args.page.is_file():
         print(f"Page not found: {args.page}\nPass its location with --page.")
         return 1
 
-    print("Loading models ...", flush=True)
-    from perception.upload import Assessor
-    assessor = Assessor()
+    assessor = None if args.no_models else load_models()
     try:
         server = Server(args.port, args.page, assessor)
     except OSError as e:

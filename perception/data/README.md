@@ -21,7 +21,7 @@
 | 风机振动与声音 | UORED-VAFCLS（渥太华大学轴承数据） | 60 个 `.mat` | 303 MB | Mendeley Data，https://doi.org/10.17632/y2px5tg92h.5 | CC BY 4.0 |
 | 混凝土敲击回波 | IE2020 | 2016 个 `.txt` | 103 MB | Mendeley Data，https://doi.org/10.17632/pnyn2ccfhg.1 | CC BY 4.0 |
 
-下载：`python -m perception.data.download_extra`，自动校验 SHA-256；中断后重新运行会跳过已完成的文件。
+下载：`python -m perception.data.download_extra`，自动校验 SHA-256；中断后重新运行会跳过已完成的文件。 网站有时会拒绝脚本访问（HTTP 403），此时脚本会停止，请用浏览器打开上表链接下载。
 
 引用：
 

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨设施养护窗口协同智能体</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 18h20M5 18v-8M19 18v-8M2 12c5 0 5-5 10-5s5 5 10 5M12 7v11"/></svg>养护窗口协同智能体</div>
+  <nav role="tablist" id="tabs">
+    <button type="button" role="tab" data-page="chat">智能体对话</button>
+    <button type="button" role="tab" data-page="queue">工单队列<span class="num" id="badge"></span></button>
+    <button type="button" role="tab" data-page="archive">场景与工单</button>
+    <button type="button" role="tab" data-page="api">接口数据</button>
+  </nav>
+  <span id="service" class="chip none">正在连接</span>
+  <button id="reset" class="btn" type="button">重新开始</button>
+</header>
+<main>
+  <div class="page" id="p-chat">
+    <section class="card" id="chat">
+      <div class="card-head"><h2>对话</h2></div>
+      <div id="log" aria-live="polite"></div>
+      <div id="quick"></div>
+      <div id="files" hidden></div>
+      <form id="form">
+        <button class="btn attach" type="button" id="attach" title="上传照片、录音、振动表或工单文件" aria-label="上传文件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12 19.4a5 5 0 0 1-7-7.1l8.400-8.300a3.300 3.300 0 0 1 4.700 4.700l-8.300 8.200a1.600 1.600 0 0 1-2.300-2.300l7.600-7.500"/></svg></button>
+        <input type="file" id="picker" multiple hidden accept=".jpg,.jpeg,.png,.bmp,.wav,.csv,.json">
+        <input id="input" autocomplete="off" aria-label="输入指令" placeholder="输入指令，或上传照片、录音、振动表">
+        <button class="btn main">发送</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>未来 7 天排班</h2>
+        <div class="seg" id="view"><button type="button" data-view="grid">格子</button><button type="button" data-view="list">明细</button></div>
+        <div class="legend">
+          <span style="--c:var(--high)">高风险</span><span style="--c:var(--mid)">中风险</span><span style="--c:var(--low)">低风险</span>
+          <span style="--c:#FFF9F4;--b:1px solid #F4B183">48 小时内</span>
+          <span style="--c:repeating-linear-gradient(45deg,#fff 0 4px,#cbd2d9 4px 6px);--b:1px solid #B8CDDF">不可作业</span>
+        </div></div>
+      <div id="board"><table id="grid"></table><div class="scroll" id="rows" hidden><table class="sheet" id="shifts"></table></div><div id="source"></div><div id="cons"></div><div id="stats"></div></div>
+    </section>
+  </div>
+
+  <div class="page" id="p-queue" hidden>
+    <div id="tiles"></div>
+    <div class="split">
+      <section class="card">
+        <div class="card-head"><h2>工单队列</h2><select id="filter" aria-label="筛选工单"></select></div>
+        <div id="list"></div>
+      </section>
+      <section class="card">
+        <div class="card-head" id="dhead"></div>
+        <div id="detail"></div>
+        <div id="acts"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="page" id="p-archive" hidden>
+    <div id="sites"></div>
+    <div class="split" style="grid-template-columns:1fr minmax(230px,20%)">
+      <section class="card"><div class="card-head"><h2>全部工单</h2><a href="/shared/evidence/index.html" target="_blank">查看融合过程</a></div><div class="scroll"><table class="sheet" id="arch"></table></div></section>
+      <section class="card"><div class="card-head"><h2>操作记录</h2></div><div class="scroll"><ul id="hist"></ul></div></section>
+    </div>
+  </div>
+
+  <div class="page" id="p-api" hidden>
+    <div class="bar"><h2>三层之间传递的数据</h2><select id="pick" aria-label="选择工单"></select></div>
+    <div id="flow">
+      <section class="card"><div class="card-head"><h2>感知层输出</h2></div><p>work_orders.json 中的一条记录，为实际融合结果。</p><pre id="j1"></pre></section>
+      <section class="card"><div class="card-head"><h2>人工与约束</h2></div><p>本页面记录的约束和复核结论，字段尚未写入接口约定。</p><pre id="j2"></pre></section>
+      <section class="card"><div class="card-head"><h2>协调层输出</h2><button class="btn" type="button" id="export">导出 plan.json</button></div><p>按 plan.json 的字段生成，来源见排班表下方；延误为示意值。</p><pre id="j3"></pre></section>
+    </div>
+  </div>
+</main>
+<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果，设施为模拟场景；上传的文件只在本机处理；车流与降雨为示意值。指令由关键词规则识别，尚未接入大模型。“周三晚”指次日 00:00–05:00。</footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="zoom"><div class="bar"><strong id="ztitle"></strong><button class="btn" type="button" id="zclose">关闭</button></div><img id="zimg" alt=""></dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

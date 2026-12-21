@@ -7,6 +7,8 @@
 
 Both are licensed CC BY 4.0. Files are checked against the SHA-256 published by the
 repository. Run the command again to resume: complete files are skipped.
+The site sometimes refuses scripts (HTTP 403). The script then stops; download the
+dataset in a browser from the links above.
 
 Usage (from the repository root):
     python -m perception.data.download_extra --list    # show sizes, download nothing
@@ -18,6 +20,8 @@ import hashlib
 import json
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -34,8 +38,17 @@ PAGE = 1000
 RETRIES = 4
 
 
+class Refused(Exception):
+    """The site refuses the request, so trying again does not help."""
+
+
 def request(url: str):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60)
+    try:
+        return urllib.request.urlopen(url, timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 429):
+            raise Refused(f"HTTP {e.code} from {urllib.parse.urlsplit(e.url).hostname}") from e
+        raise
 
 
 def list_files(dataset: str, version: int, prefix: str) -> list[dict]:
@@ -99,17 +112,26 @@ def fetch(item: dict, folder: Path) -> int:
     raise AssertionError("unreachable")
 
 
+def refused(error: Refused, dataset: str, version: int) -> int:
+    print(f"\nStopped: the site refused the script ({error}). Files that are complete are kept.\n"
+          f"Download in a browser instead: https://data.mendeley.com/datasets/{dataset}/{version}")
+    return 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", action="store_true", help="show sizes only")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
 
     failed = 0
     for name, dataset, version, prefix, folder, expected in DATASETS:
-        files = list_files(dataset, version, prefix)
+        try:
+            files = list_files(dataset, version, prefix)
+        except Refused as e:
+            return refused(e, dataset, version)
         total = sum(f["size"] for f in files)
-        print(f"{name}: {len(files)} files, {total / 1e6:.0f} MB -> {folder}")
+        print(f"{name}: {len(files)} files, {total / 1e6:.0f} MB -> {folder}", flush=True)
         if len(files) != expected:
             print(f"  WARNING: expected {expected} files")
             failed += 1
@@ -125,12 +147,14 @@ def main() -> int:
                     checked += f["size"]
                 except (OSError, ValueError) as e:
                     errors.append(f"{f['path']}: {e}")
+                    print(f"  FAILED {errors[-1]}", flush=True)
+                except Refused as e:
+                    pool.shutdown(cancel_futures=True)
+                    return refused(e, dataset, version)
                 if (percent := int(checked / total * 100)) >= shown + 5:
                     shown = percent
                     print(f"  {percent:3d} %  {checked / 1e6:.0f} / {total / 1e6:.0f} MB", flush=True)
         print(f"  {len(files) - len(errors)}/{len(files)} files OK")
-        for e in errors[:10]:
-            print(f"  FAILED {e}")
         failed += len(errors)
     if failed:
         print("\nIncomplete. Run the command again to fetch the missing files.")
