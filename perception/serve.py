@@ -13,10 +13,16 @@ Usage (from the repository root):
     POST /api/session    {"session": ...}, replaces the saved state
     POST /api/perceive   {"files": [{"name", "data" (base64)}], "facility", "order", "fan", "next_id"}
                          -> {"orders": [...]} or {"error": "..."}, see perception/upload.py
+    GET  /api/llm        {"ready", "kind", "base_url", "model", "has_key"}, never the key
+    POST /api/llm        {"kind", "base_url", "model", "key"}, tested before it is saved; {"remove": true} deletes it
+    POST /api/llm/models the same settings -> {"models": [...]}
+    POST /api/chat       {"text", "context"} -> {"actions", "reply", "unhandled"}, see perception/llm.py
 
 The server listens on the loopback address only and answers only requests from its own
 page. shared/ is never written. The page saves its state, including uploaded recordings
-and the figures of uploaded orders, in runtime/session.json, which git ignores.
+and the figures of uploaded orders, in runtime/session.json, and the settings of the large
+language model in runtime/llm.json. git ignores both. Only /api/llm and /api/chat contact
+another computer, and only the address entered by the user.
 
 Without the packages or model weights the service still starts, using only the standard
 library; scoring uploads is then switched off.
@@ -34,10 +40,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from perception import llm
 from perception.paths import REPO_ROOT, SHARED_DIR
 
 UI_DIR = REPO_ROOT / "src" / "ui" / "web"
 SESSION_FILE = REPO_ROOT / "runtime" / "session.json"
+POSTS = ("/api/perceive", "/api/session", "/api/llm", "/api/llm/models", "/api/chat")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".json": "application/json; charset=utf-8", ".png": "image/png", ".wav": "audio/wav"}
 HOST = "127.0.0.1"
@@ -51,6 +59,8 @@ class Server(ThreadingHTTPServer):
     def __init__(self, port: int, page: Path, assessor=None, session: Path = SESSION_FILE):
         super().__init__((HOST, port), Handler)
         self.page, self.assessor, self.session = page, assessor, session
+        self.llm_file = session.with_name("llm.json")
+        self.llm = llm.load(self.llm_file)
         self.lock = threading.Lock()  # the models and matplotlib are not thread-safe
         self.hosts = {f"{name}:{self.server_address[1]}" for name in (HOST, "localhost")}
 
@@ -119,6 +129,8 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError):
                 session = None
             self.json(200, {"session": session})
+        elif path == "/api/llm":
+            self.json(200, llm.public(self.server.llm))
         elif file := self.find(path):
             self.file(file)
         else:
@@ -133,11 +145,39 @@ class Handler(BaseHTTPRequestHandler):
             os.replace(part, file)
         self.json(200, {"saved": True})
 
+    def language_model(self, request: dict) -> None:
+        server = self.server
+        try:
+            if self.path == "/api/chat":
+                text, context = request.get("text"), request.get("context")
+                if not isinstance(text, str) or not text.strip() or not isinstance(context, dict):
+                    return self.json(400, {"error": "请求格式不正确。"})
+                if not server.llm:
+                    return self.json(503, {"error": "还没有接入大模型。"})
+                return self.json(200, llm.chat(server.llm, text, context))
+            if self.path == "/api/llm" and request.get("remove") is True:
+                server.llm_file.unlink(missing_ok=True)
+                server.llm = None
+                return self.json(200, llm.public(None))
+            settings = llm.check_settings(request, server.llm)
+            if self.path == "/api/llm/models":
+                return self.json(200, {"models": llm.list_models(settings)})
+            llm.test(settings)
+            with server.lock:
+                llm.save(server.llm_file, settings)
+                server.llm = settings
+            self.json(200, llm.public(settings))
+        except llm.LLMError as e:
+            self.json(502, {"error": str(e)})
+        except Exception:
+            traceback.print_exc()
+            self.json(500, {"error": "大模型接口出错，详细原因见服务窗口。"})
+
     def do_POST(self):
         if not self.allowed():
             return
         length = self.headers.get("Content-Length", "")
-        if self.path not in ("/api/perceive", "/api/session") or self.headers.get_content_type() != "application/json" or not length.isdigit():
+        if self.path not in POSTS or self.headers.get_content_type() != "application/json" or not length.isdigit():
             self.close_connection = True
             return self.json(400, {"error": "请求格式不正确。"})
         if int(length) > MAX_BODY:
@@ -153,6 +193,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(request.get("session"), dict):
                 return self.json(400, {"error": "请求格式不正确。"})
             return self.save(request["session"])
+        if self.path != "/api/perceive":
+            return self.language_model(request)
         if self.server.assessor is None:
             return self.json(503, {"error": "这台电脑没有载入识别模型。"})
         from perception.upload import UploadError

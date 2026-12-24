@@ -21,7 +21,7 @@
 <main>
   <div class="page" id="p-chat">
     <section class="card" id="chat">
-      <div class="card-head"><h2>对话</h2></div>
+      <div class="card-head"><h2>对话</h2><button type="button" id="llm" class="chip none" title="设置大模型接口">大模型未接入</button></div>
       <div id="log" aria-live="polite"></div>
       <div id="quick"></div>
       <div id="files" hidden></div>
@@ -76,9 +76,22 @@
     </div>
   </div>
 </main>
-<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果，设施为模拟场景；上传的文件只在本机处理；车流与降雨为示意值。指令由关键词规则识别，尚未接入大模型。“周三晚”指次日 00:00–05:00。</footer>
+<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果，设施为模拟场景；上传的文件只在本机处理；车流与降雨为示意值。<span id="llmnote"></span>“周三晚”指次日 00:00–05:00。</footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="zoom"><div class="bar"><strong id="ztitle"></strong><button class="btn" type="button" id="zclose">关闭</button></div><img id="zimg" alt=""></dialog>
+<dialog id="llmbox" aria-labelledby="llmtitle">
+  <div class="bar"><strong id="llmtitle">接入大模型</strong><button class="btn" type="button" id="llmclose">关闭</button></div>
+  <form id="llmform">
+    <label>服务<select id="llmkind"></select></label>
+    <label>接口地址<input id="llmurl" autocomplete="off" spellcheck="false" placeholder="https://"></label>
+    <label>密钥<input id="llmkey" type="password" autocomplete="new-password"></label>
+    <label>模型<span class="pair"><input id="llmmodel" list="llmmodels" autocomplete="off" spellcheck="false" placeholder="填写或从列表选择"><button class="btn" type="button" id="llmlist">获取列表</button></span></label>
+    <datalist id="llmmodels"></datalist>
+    <p class="hint">大模型负责理解指令和回答问题，排班仍由内置程序计算。接入后，输入的话、最近的对话和工单摘要会发送给所选服务；上传的照片、录音和数据文件不会发送。密钥以明文保存在本机的 runtime/llm.json，不进入仓库。</p>
+    <p id="llmmsg" role="status" hidden></p>
+    <div class="bar"><button class="btn main" id="llmsave">测试并保存</button><button class="btn warn" type="button" id="llmremove">移除</button></div>
+  </form>
+</dialog>
 
 <script type="module" src="app.js"></script>
 </body>

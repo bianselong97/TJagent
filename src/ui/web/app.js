@@ -584,6 +584,127 @@ function help(text) {
   bot(P(text), UL(["上传照片、录音、敲击回波、振动数据或工单 JSON，识别后自动更新排班", "增加约束并重排，例如“周三晚上桥 1 不能封道”", "解释某张工单，例如“W004 为什么要复核？”", "列出全部需要复核的工单", "比较同一场景的严重程度，例如“隧道 1 哪个更严重？”或“微小裂缝和明显异响哪个更严重？”"]));
 }
 
+/* ---------- understanding with a large language model: perception/llm.py ---------- */
+let model = {ready: false};
+async function post(url, data) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  return r.json();
+}
+// The data the model may use. Files and figures are never included.
+function situation() {
+  const dialog = [...log.querySelectorAll(".msg")].slice(-9, -1).map(m => ({from: m.classList.contains("me") ? "用户" : "系统",
+    text: [...m.childNodes].filter(k => !k.classList?.contains("opts")).map(k => k.innerText ?? k.textContent).join("\n").slice(0, 500)}));
+  return {today: `${iso(today())} ${WEEK[today().getDay()]}`,
+    nights: DAYS.map((d, n) => ({name: d, date: iso(plus(START, n)), rain_mm_h: cons.rain[n]})),
+    facilities: Object.entries(FAC).map(([id, v]) => ({id, name: v.name, type: v.type, neighbors: v.near})),
+    rules: `高风险（严重度不低于 0.7）48 小时内处理，中风险（不低于 0.4）7 天内处理，低风险可以不排；每晚最多 ${cons.crew} 个作业；相邻设施不同夜封道；降雨超过 ${RAIN_MAX} mm/h 不作业；严重度 = 异常概率 × 程度`,
+    constraints: consTags(),
+    orders: ORDERS.map(o => ({id: o.id, facility: o.fac, defect: o.defect, severity: o.sev, level: LEVEL[level(o)], confidence: o.conf, scheduled: whereOf(o),
+      ...(plan[o.id] === null ? {} : {delay_min_illustrative: +delay(o, plan[o.id]).toFixed(1)}),
+      evidence: Object.fromEntries(Object.keys(MODS).filter(m => o.ev[m]).map(m => [srcName(o.raw, m), {score: o.ev[m].score, note: o.ev[m].note}])),
+      review: done[o.id] ? `已处理：${RESULT[done[o.id].result].name}` : o.why ? `待复核：${o.why}` : "不需要"})),
+    dialog};
+}
+// One action of the model in the terms of this page, or null when anything in it is unknown or missing
+function readAction(a) {
+  const list = k => Array.isArray(a[k]) ? [...new Set(a[k])] : [];
+  const facs = list("facilities"), orders = list("orders"), nights = list("nights").map(d => DAYS.indexOf(d)).sort(), names = nights.map(n => DAYS[n]);
+  if (facs.some(f => !Object.hasOwn(FAC, f)) || orders.some(i => !Object.hasOwn(byId, i)) || nights.includes(-1)) return null;
+  switch (a.type) {
+    case "add_constraint": return nights.length && (facs.length || orders.length) ? {cmd: {type: a.type, ...(facs.length ? {facility: facs} : {}), ...(orders.length ? {order: orders} : {}), not_on: names},
+      edit(c) { facs.forEach(fac => c.blocks.push({fac, nights})); orders.forEach(order => c.blocks.push({order, nights})); }} : null;
+    case "weather": return nights.length ? {cmd: {type: a.type, nights: names, rain: "over_limit"}, edit(c) { nights.forEach(n => { c.rain[n] = Math.max(5, c.rain[n]); }); }} : null;
+    case "crew_limit": return [1, 2, 3].includes(a.max_per_night) ? {cmd: {type: a.type, max_per_night: a.max_per_night}, edit(c) { c.crew = a.max_per_night; }} : null;
+    case "clear_constraints": return {clear: true};
+    case "explain_schedule": case "explain_review":
+      return orders.length ? {async run() { for (const i of orders.slice(0, 3)) await explain(byId[i], a.type === "explain_review"); }} : null;
+    case "compare_severity": {
+      const sample = !orders.length && !facs.length && Object.hasOwn(LV.crack, a.crack) && Object.hasOwn(LV.fan, a.fan) ? [a.crack, a.fan] : null;
+      return {run: () => severityAnswer({orders, facs, sample})};
+    }
+    case "list_review": return {run: listReview};
+  }
+  return null;
+}
+async function ask(text) {
+  const id = session, step = await steps("大模型理解指令", model.model), context = situation();
+  let r;
+  try { r = await post("/api/chat", {text, context}); } catch { r = {error: "本机服务没有响应。"}; }
+  if (id !== session) return;
+  const todo = r.error ? [] : r.actions.map(readAction);
+  const problem = r.error || (todo.includes(null) ? "返回的操作不完整或编号不存在，没有执行。" : !todo.length && !r.reply && !r.unhandled ? "没有给出操作或回答。" : "");
+  if (problem) return await step(problem + "改用关键词规则", false) && handle(text);
+  if (!await step(todo.length ? `得到 ${todo.length} 个操作，编号和夜晚核对通过` : "没有需要执行的操作，直接回答")) return;
+  const edits = todo.filter(a => a.edit), quote = t => bot(...t.split(/\n+/).map(P), el("p", {className: "hint", textContent: "由大模型生成，数值以工单为准"}));
+  if (todo.some(a => a.clear)) undoAll();
+  if (edits.length) {                                              // all constraints of one sentence are solved together
+    const before = cons;
+    await change(edits.length === 1 ? edits[0].cmd : edits.map(a => a.cmd), c => edits.forEach(a => a.edit(c)));
+    if (id !== session || cons === before) return;                  // the user has to decide first
+  }
+  for (const a of todo.filter(a => a.run)) {
+    await a.run();
+    if (id !== session) return;
+  }
+  if (!todo.length && r.reply) quote(r.reply);
+  if (r.unhandled) quote("没有处理的部分：" + r.unhandled);
+}
+
+/* settings; the key goes to the local service and never comes back */
+const SERVICES = [["DeepSeek", "openai", "https://api.deepseek.com"], ["通义千问（阿里云百炼）", "openai", "https://dashscope.aliyuncs.com/compatible-mode/v1"],
+  ["智谱 GLM", "openai", "https://open.bigmodel.cn/api/paas/v4"], ["Kimi", "openai", "https://api.moonshot.cn/v1"], ["Claude", "claude", "https://api.anthropic.com", "claude-opus-5-6"],
+  ["本机 Ollama", "openai", "http://127.0.0.1:11434/v1"], ["其他 OpenAI 兼容接口", "openai", ""]];
+function drawModel() {
+  $("llm").textContent = model.ready ? `大模型：${model.model}` : "大模型未接入";
+  $("llm").className = "chip " + (model.ready ? "ok" : "none");
+  $("llmnote").textContent = model.ready ? "输入的话由大模型理解，对话和工单摘要会发送给所配置的服务；按钮和备用方案使用关键词规则。" : "指令由关键词规则识别，尚未接入大模型。";
+}
+async function loadModel() {
+  try { model = await getJson("/api/llm"); } catch { model = {ready: false}; }
+  drawModel();
+}
+function say(text, cls = "") {
+  $("llmmsg").textContent = text;
+  $("llmmsg").className = cls;
+  $("llmmsg").hidden = !text;
+}
+const settings = () => ({kind: SERVICES[$("llmkind").value][1], base_url: $("llmurl").value, model: $("llmmodel").value, key: $("llmkey").value});
+function pickService() {
+  const [, , url, name = ""] = SERVICES[$("llmkind").value];
+  $("llmurl").value = url;
+  $("llmmodel").value = name;
+  $("llmkey").value = "";
+  $("llmmodels").replaceChildren();
+  keyHint();
+}
+function keyHint() {
+  const s = settings(), kept = model.has_key && s.kind === model.kind && s.base_url.trim().replace(/\/+$/, "") === model.base_url;
+  $("llmkey").placeholder = kept ? "已保存，不修改可留空" : /^http:\/\//.test(s.base_url) ? "本机服务可不填" : "粘贴服务商提供的密钥";
+}
+function openModel() {
+  if (model.ready) {
+    const i = SERVICES.findIndex(([, k, u]) => k === model.kind && u === model.base_url);
+    $("llmkind").value = i >= 0 ? i : model.kind === "claude" ? SERVICES.findIndex(s => s[1] === "claude") : SERVICES.length - 1;
+    pickService();
+    $("llmurl").value = model.base_url;
+    $("llmmodel").value = model.model;
+    keyHint();
+  } else pickService();
+  $("llmremove").hidden = !model.ready;
+  say("");
+  $("llmbox").showModal();
+}
+async function modelRequest(url, data, text) {
+  const list = $("llmform").querySelectorAll("button");
+  list.forEach(b => b.disabled = true);
+  say(text);
+  let r;
+  try { r = await post(url, data); } catch { r = {error: "本机服务没有响应，请检查服务窗口。"}; }
+  list.forEach(b => b.disabled = false);
+  say(r.error || "", "bad");
+  return r.error ? null : r;
+}
+
 /* ---------- actions ---------- */
 const diff = (a, b) => ORDERS.filter(o => a[o.id] !== b[o.id]);
 function changeTable(list, a, b) {
@@ -969,13 +1090,14 @@ function drawPick() {
   $("pick").value = byId[v] ? v : ORDERS[0].id;
 }
 
-async function send(text) {
+// typed: written by the user. Buttons send fixed sentences, which the keyword rules always understand.
+async function send(text, typed) {
   text = text.trim();
   if (!text || busy) return;
   busy = true;
   const id = session;
   add(el("div", {className: "msg me", textContent: text}));
-  try { await handle(text); } finally { if (id === session) busy = false; }
+  try { await (typed && model.ready ? ask(text) : handle(text)); } finally { if (id === session) busy = false; }
 }
 /* ---------- plan.json from the coordination module ---------- */
 let given = null, noPlan = "";                                     // given: {plan, records} when plan.json passes every check
@@ -1085,7 +1207,7 @@ $("form").onsubmit = e => {
   $("input").value = "";
   queued = [];
   drawFiles();
-  files.length ? upload(files, text.trim()) : send(text);
+  files.length ? upload(files, text.trim()) : send(text, true);
 };
 $("input").onkeydown = e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); };
 $("attach").onclick = () => $("picker").click();
@@ -1097,6 +1219,38 @@ for (const t of ["dragover", "dragleave", "drop"]) document.addEventListener(t, 
   $("chat").classList.toggle("drop", t === "dragover" && over);
   if (t === "drop" && over) pickFiles([...e.dataTransfer.files]);
 });
+$("llmkind").append(...SERVICES.map(([t], i) => el("option", {value: i, textContent: t})));
+$("llmkind").onchange = () => { pickService(); say(""); };
+$("llmurl").oninput = keyHint;
+$("llm").onclick = openModel;
+$("llmclose").onclick = () => $("llmbox").close();
+$("llmbox").onclose = () => { $("llmkey").value = ""; };
+$("llmlist").onclick = async () => {
+  const r = await modelRequest("/api/llm/models", settings(), "正在获取模型列表…");
+  if (!r) return;
+  $("llmmodels").replaceChildren(...r.models.map(m => el("option", {value: m})));
+  say(r.models.length ? `可用的模型：${r.models.slice(0, 12).join("、")}${r.models.length > 12 ? ` 等 ${r.models.length} 个` : ""}` : "服务没有提供模型列表，请直接填写模型名称。");
+};
+$("llmform").onsubmit = async e => {
+  e.preventDefault();
+  const r = await modelRequest("/api/llm", settings(), "正在发送一条测试消息…");
+  if (!r) return;
+  model = r;
+  drawModel();
+  $("llmkey").value = "";
+  $("llmremove").hidden = false;
+  keyHint();
+  say(`测试通过，已接入 ${model.model}。`, "good");
+};
+$("llmremove").onclick = async () => {
+  const r = await modelRequest("/api/llm", {remove: true}, "正在移除…");
+  if (!r) return;
+  model = r;
+  drawModel();
+  pickService();
+  $("llmremove").hidden = true;
+  say("已移除接口设置和密钥，改用关键词规则。", "good");
+};
 $("reset").onclick = () => {
   if (!touched()) return start();
   show("chat");
@@ -1117,6 +1271,7 @@ function drawQuick() {
     r && `${r.id} 为什么要复核？`, "列出全部需复核项", `${DAYS[0]}晚上有大雨`].filter(Boolean).map(t => el("button", {type: "button", textContent: t, onclick: () => send(t)})));
 }
 health();
+loadModel();
 if (SAVED && SAVED.base === BASE) restore(SAVED);
 else {
   start();
