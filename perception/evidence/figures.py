@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 import numpy as np
 from scipy.signal import stft
-import librosa
 
 from perception.audio import impact_echo as echo
 from perception.vibration import bearing as fan_bearing
@@ -40,6 +39,19 @@ def visual(payload, path):
     save(fig, path)
 
 
+def mel_filters(sr, n_fft, n_mels):
+    """Slaney mel filter bank, equal to librosa.filters.mel with its default settings."""
+    step, corner = 200 / 3, 1000.0                       # linear below 1 kHz, logarithmic above
+    log_step = np.log(6.4) / 27
+    top = corner / step + np.log(sr / 2 / corner) / log_step
+    mels = np.linspace(0, top, n_mels + 2)
+    hz = np.where(mels < corner / step, mels * step, corner * np.exp(log_step * (mels - corner / step)))
+    ramps = hz[:, None] - np.linspace(0, sr / 2, n_fft // 2 + 1)
+    width = np.diff(hz)[:, None]
+    weights = np.maximum(0, np.minimum(-ramps[:-2] / width[:-1], ramps[2:] / width[1:]))
+    return weights * 2 / (hz[2:] - hz[:-2])[:, None]
+
+
 def audio(payload, path):
     raw, wave, sr, spec, bands = payload
     path.with_suffix(".wav").write_bytes(raw)
@@ -49,8 +61,9 @@ def audio(payload, path):
     top.plot(np.arange(len(wave))/sr, wave, color=TEAL, lw=.45)
     top.set(xlim=(0, 10), ylabel="相对振幅", title="原始波形  /  10 秒")
     _, t, s = stft(wave, sr, nperseg=1024, noverlap=768)
-    mel = librosa.filters.mel(sr=sr, n_fft=1024, n_mels=96) @ (abs(s)**2)
-    db = librosa.power_to_db(mel, ref=np.max)
+    mel = mel_filters(sr, 1024, 96) @ (abs(s)**2)
+    db = 10 * np.log10(np.maximum(mel, 1e-10) / max(mel.max(), 1e-10))
+    db = np.maximum(db, db.max() - 80)
     im = middle.imshow(db, extent=(0, t[-1], 0, 96), origin="lower", aspect="auto",
                        cmap="magma", vmin=-70, vmax=0)
     middle.set(xlabel="时间（秒）", ylabel="Mel 频带", title="对数梅尔声谱 · 相对峰值")

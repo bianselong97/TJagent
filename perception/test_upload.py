@@ -20,8 +20,8 @@ from perception.fusion.fuse import RELIABILITY_PATH
 from perception.paths import DATA_DIR, IE2020_RAW, KW51_MODES, UORED_RAW
 from perception.schema.validate import check_rules, check_schema
 from perception.vibration import bearing
-from perception.visual.dataset import IMAGE_ROOT
-from perception.visual.model import WEIGHTS_PATH
+from perception.visual.common import IMAGE_ROOT
+from perception.visual.portable import WEIGHTS_PATH
 
 READY = all(p.exists() for p in (CHECKPOINT, ZIP_PATH, RELIABILITY_PATH, KW51_MODES, IMAGE_ROOT, WEIGHTS_PATH,
                                      IE2020_RAW, UORED_RAW, impact_echo.CHECKPOINT, bearing.CHECKPOINT))

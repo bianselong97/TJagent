@@ -37,3 +37,6 @@ perception/runs/
 
 # Front end: saved state of the page
 runtime/
+
+# Packaged application
+dist/

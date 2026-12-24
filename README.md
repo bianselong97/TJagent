@@ -27,6 +27,10 @@ python -m perception.serve
 
 排班、复核和工单 JSON 导入不需要安装依赖。识别上传的照片、录音、敲击回波和振动数据，需要先准备感知模块的环境和模型。
 
+只做演示时，可以使用单文件演示页：一个 `.html`，双击即可打开，内置演示样本的识别结果，生成方法见 [packaging/build_page.py](packaging/build_page.py)。
+
+需要现场识别新文件、又没有这些环境的电脑，可以使用封装好的软件：解压后双击即可运行，自带 Python 和识别模型，生成方法见 [packaging/build_app.py](packaging/build_app.py)。
+
 ## 目录
 
 | 路径 | 内容 |
@@ -35,10 +39,11 @@ python -m perception.serve
 | [src/ui/](src/ui/README.md) | 前端页面 |
 | [shared/](shared/README.md) | 模块间共享数据 |
 | [数据接口对齐说明.md](数据接口对齐说明.md) | 字段含义、复核规则与各模块待办 |
+| [packaging/](packaging/使用说明.txt) | 生成单文件演示页和 Windows 软件的脚本与说明 |
 | `tests/` | 共享数据与排班规则检查：`python -m unittest discover tests` |
 
 ## 当前状态
 
 - 感知融合：已发布 10 张真实融合工单
-- 前端：对话排班（可接入大模型）、上传识别、人工复核、场景与工单总览可用；场景总览、三源评分表、排程明细和数据检查来自前端成员的 Streamlit 原型
+- 前端：对话排班（可接入大模型，查询记录、天气和文献，试算并比较方案，起草作业通知）、上传识别、人工复核、场景与工单总览可用；场景总览、三源评分表、排程明细和数据检查来自前端成员的 Streamlit 原型
 - 协调：`shared/plan.json` 尚未提供，页面暂用内置的简化排班

@@ -36,7 +36,6 @@ import math
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
 
 from perception.audio.features import AUDIO_DIR, FEATURES_PATH, INDEX_PATH
 from perception.audio.versions import active_version
@@ -111,6 +110,8 @@ def spectral_scores():
 
 
 def main() -> None:
+    from sklearn.metrics import roc_auc_score
+
     argparse.ArgumentParser(description=__doc__).parse_args()
     version = active_version()
     scorer = spectral_scores if version == "v2" else baseline_scores

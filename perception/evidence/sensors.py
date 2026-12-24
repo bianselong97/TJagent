@@ -1,5 +1,7 @@
 """Re-run the detectors on individual samples (CPU) for evidence figures, stress tests and uploads.
 
+Without PyTorch the crack classifier runs on NumPy (perception/visual/portable.py).
+
 Scores match the batch scoring scripts; the optional disturbances (image blur, audio
 white noise, masked vibration hours) are used only by fusion/stress.py.
 """
@@ -10,7 +12,6 @@ import zipfile
 
 import numpy as np
 import soundfile as sf
-import torch
 from PIL import ImageFilter
 
 from perception.audio import impact_echo, spectral
@@ -18,9 +19,43 @@ from perception.audio.score import score_from_u
 from perception.paths import PROCESSED_DIR
 from perception.vibration import bearing
 from perception.vibration.score import hourly_change, load_hourly, window_evidence
+from perception.visual.common import load_image
 from perception.visual.dark import dark_regions
-from perception.visual.dataset import eval_transform, load_image
-from perception.visual.model import load_checkpoint
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+
+class TorchCrackNet:
+    def __init__(self):
+        from perception.visual.dataset import eval_transform
+        from perception.visual.model import load_checkpoint
+
+        torch.set_num_threads(2)
+        self.net, self.meta = load_checkpoint(torch.device("cpu"))
+        self.transform = eval_transform()
+
+    def predict(self, image):
+        """Calibrated crack probability and the Grad-CAM map (256 x 256, not normalised)."""
+        with torch.no_grad():
+            x = self.transform(image).unsqueeze(0)
+            for layer in list(self.net.children())[:-2]:
+                x = layer(x)
+        x.requires_grad_(True)
+        logit = self.net.fc(self.net.avgpool(x).flatten(1)).squeeze()
+        grad = torch.autograd.grad(logit, x)[0]
+        cam = (x.detach() * grad.mean((2, 3), keepdim=True)).sum(1).relu()
+        cam = torch.nn.functional.interpolate(cam[:, None], (256, 256), mode="bilinear", align_corners=False)[0, 0].numpy()
+        return torch.sigmoid(logit.detach() / self.meta["temperature"]).item(), cam
+
+
+def crack_net():
+    if torch is not None:
+        return TorchCrackNet()
+    from perception.visual.portable import CrackNet
+    return CrackNet()
 
 
 class Sensors:
@@ -28,9 +63,8 @@ class Sensors:
         meta = json.loads((PROCESSED_DIR / "audio" / "audio_metrics.json").read_text(encoding="utf-8"))
         if meta["checkpoint"]["architecture"] != "fan_spectral_v2":
             raise RuntimeError("The active audio detector must be the spectral model (audio.versions v2)")
-        torch.set_num_threads(2)
-        self.net, self.meta = load_checkpoint(torch.device("cpu"))
-        self.transform = eval_transform()
+        self.net = crack_net()
+        self.meta = self.net.meta
         self.audio = json.loads(spectral.CHECKPOINT.read_text(encoding="utf8"))
         self.echo = json.loads(impact_echo.CHECKPOINT.read_text(encoding="utf-8"))
         self.fan_bearing = json.loads(bearing.CHECKPOINT.read_text(encoding="utf-8"))
@@ -45,20 +79,10 @@ class Sensors:
 
     def score_image(self, image, *, draw=False):
         mask = dark_regions(image)
-        with torch.no_grad():
-            x = self.transform(image).unsqueeze(0)
-            for layer in list(self.net.children())[:-2]:
-                x = layer(x)
-        x.requires_grad_(True)
-        logit = self.net.fc(self.net.avgpool(x).flatten(1)).squeeze()
-        score = torch.sigmoid(logit.detach() / self.meta["temperature"]).item()
+        score, cam = self.net.predict(image)
         entry = dict(score=round(score, 2), dark_fraction=float(mask.mean()), supports_normal=True)
         if not draw:
             return entry
-        grad = torch.autograd.grad(logit, x)[0]
-        cam = (x.detach() * grad.mean((2, 3), keepdim=True)).sum(1).relu()
-        cam = torch.nn.functional.interpolate(cam[:, None], (256, 256), mode="bilinear",
-                                              align_corners=False)[0, 0].numpy()
         return entry, (image, mask, cam / max(float(cam.max()), 1e-8))
 
     def sound(self, file, machine, *, rng=None, draw=False):

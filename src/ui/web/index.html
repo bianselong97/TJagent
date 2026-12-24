@@ -4,7 +4,219 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>跨设施养护窗口协同智能体</title>
-<link rel="stylesheet" href="style.css">
+<style>
+:root{--navy:#08477E;--bar:#195784;--edge:#D5DFE8;--tint:#F3F7FB;--ink:#1F2933;--grey:#566372;--bg:#F4F7FA;
+  --high:#C55A11;--mid:#F4B183;--low:#9FB6CA;--high-t:#FBE5D6;--green:#3F6B27;--green-t:#E9F3E2;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);background:var(--bg)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mid);outline-offset:1px}
+[hidden]{display:none!important}
+.card{background:#fff;border:1px solid var(--edge);border-radius:var(--r);min-width:0;min-height:0}
+h2{margin:0;font-size:18px;color:var(--navy)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid var(--edge)}
+
+/* header and tabs */
+header{background:#fff;border-bottom:1px solid var(--edge);display:flex;align-items:stretch;gap:36px;padding:0 24px;min-height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:bold;color:var(--navy)}
+.brand svg{width:30px;height:30px}
+nav{display:flex;gap:6px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:3px 16px 0;font-size:17px;color:var(--grey)}
+nav button:hover{color:var(--navy)}
+nav button[aria-selected=true]{color:var(--navy);font-weight:bold;border-color:var(--navy)}
+nav .num{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:11px;background:var(--high);color:#fff;font-size:13px;line-height:22px;font-weight:bold}
+#reset{margin:auto 0 auto auto}
+.btn{background:#fff;border:1px solid var(--low);border-radius:6px;padding:6px 16px;color:var(--navy)}
+.btn:hover{background:var(--tint)}
+.btn.main{background:var(--bar);border-color:var(--bar);color:#fff}
+.btn.main:hover{background:var(--navy)}
+.btn.warn{border-color:var(--high);color:var(--high)}
+.btn.warn:hover{background:var(--high-t)}
+main{flex:1;min-height:0;padding:16px 24px 8px}
+.page{height:100%;display:flex;flex-direction:column;gap:14px;min-height:0}
+footer{padding:0 24px 8px;font-size:13px;color:var(--grey)}
+
+/* status chips */
+.chip{display:inline-block;border-radius:5px;padding:1px 9px;font-size:14px;white-space:nowrap;border:1px solid transparent}
+.chip.high{background:var(--high);color:#fff}.chip.mid{background:var(--mid);color:#222}.chip.low{background:var(--low);color:#222}
+.chip.todo{background:#fff;border-color:var(--high);color:var(--high)}
+.chip.ok{background:var(--green-t);color:var(--green)}
+.chip.none{background:#EDF1F5;color:var(--grey)}
+
+/* chat page */
+#p-chat{display:grid;grid-template-columns:minmax(380px,40%) 1fr;gap:16px}
+#p-chat>.card{display:flex;flex-direction:column}
+#log{flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:9px 14px;border-radius:10px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--bar);color:#fff}
+.bot{align-self:flex-start;background:#E9F0F6}
+.bot p{margin:0 0 6px}.bot p:last-child{margin:0}
+.bot ul{margin:4px 0;padding-left:22px}
+table{border-collapse:collapse}
+.bot table{background:#fff;width:100%;margin:6px 0;font-size:15px}
+.bot td,.bot th{border:1px solid var(--edge);padding:4px 8px;text-align:left}
+.bot th{background:var(--tint);color:var(--navy)}
+.bot .nowrap{white-space:nowrap}
+.bot td.over{color:var(--high);font-weight:bold}
+.bot a{color:var(--navy)}
+.steps{align-self:flex-start;font-size:14px;color:var(--grey);padding-left:4px;max-width:95%}
+.steps code{display:block;background:var(--tint);border:1px solid var(--edge);border-radius:5px;padding:3px 8px;margin:2px 0;color:var(--navy);font-size:14px;overflow-wrap:anywhere}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opts button,#quick button{border:1px solid var(--bar);color:var(--navy);background:#fff;border-radius:16px;padding:3px 13px;font-size:15px}
+.opts button:hover:not(:disabled),#quick button:hover{background:var(--tint)}
+.opts button:disabled{opacity:.45;cursor:default}
+.score{display:grid;grid-template-columns:62px 1fr 40px;gap:8px;align-items:center;font-size:15px}
+.score i{height:11px;background:#fff;border:1px solid var(--edge);border-radius:6px;overflow:hidden;display:block}
+.score b{display:block;height:100%;background:var(--bar)}
+#quick{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0;border-top:1px solid var(--edge)}
+#form{display:flex;gap:8px;padding:10px 16px 14px}
+#form input{flex:1;min-width:0;padding:8px 12px;border:1px solid var(--low);border-radius:6px}
+#files{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0}
+.file{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:var(--tint);border:1px solid var(--low);border-radius:6px;padding:3px 10px;font-size:14px;overflow-wrap:anywhere}
+.file button{border:0;background:none;padding:0 2px;color:var(--high);font-weight:bold}
+.me .file{background:#ffffff26;border-color:#ffffff66;margin:4px 6px 0 0}
+.me img{display:block;width:120px;border-radius:6px;margin-top:6px}
+.bot .shot{margin:6px 0}
+.attach{display:flex;align-items:center;padding:6px 10px}
+.attach svg{width:22px;height:22px}
+#chat.drop{outline:3px dashed var(--bar);outline-offset:-6px}
+#board{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:11px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--grey)}
+.legend span::before{content:"";display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;background:var(--c);border:var(--b,0)}
+#grid{width:100%;min-width:640px;table-layout:fixed;flex:1}
+#grid th,#grid td{border:1px solid var(--edge);text-align:center;padding:5px}
+#grid th{background:var(--tint);color:var(--navy);line-height:1.3}
+#grid th small{display:block;font-weight:normal;color:var(--grey);font-size:13px}
+#grid th.rain small{color:var(--high);font-weight:bold}
+#grid th:first-child{width:88px}
+td.blocked{background:repeating-linear-gradient(45deg,#fff 0 7px,#dfe4e9 7px 10px)}
+td.window{background:#FFF9F4}
+.order{display:block;width:100%;border:2px solid transparent;border-radius:6px;padding:4px 2px;margin:2px 0;line-height:1.25;color:#222}
+.order strong{display:block;font-size:16px}.order small{font-size:13px;display:block}
+.order.high{background:var(--high);color:#fff}.order.mid{background:var(--mid)}.order.low{background:var(--low)}
+.order.moved{border-color:var(--navy);box-shadow:0 0 0 3px #08477E40;animation:pop .6s}
+.ghost{border:2px dashed var(--low);border-radius:6px;font-size:13px;line-height:1.3;color:var(--grey);padding:4px;margin:3px 0}
+.ghost span{display:block}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#stats div{background:var(--tint);border-radius:8px;text-align:center;padding:5px;font-size:14px;color:var(--grey)}
+#stats b{display:block;font-size:22px;color:var(--navy);line-height:1.3}
+#stats .warn b{color:var(--high)}
+#cons{font-size:15px}
+#cons span{display:inline-block;background:var(--high-t);border-radius:5px;padding:1px 10px;margin:2px 6px 2px 0}
+
+/* queue page */
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{display:flex;align-items:center;gap:14px;padding:11px 18px;text-align:left;font-size:15px;color:var(--grey)}
+.tile:hover{border-color:var(--bar)}
+.tile[aria-pressed=true]{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.tile svg{flex:none;width:44px;height:44px;padding:10px;border-radius:10px;background:var(--bgc);color:var(--fgc)}
+.tile b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,27%) 1fr;gap:16px}
+.split>.card{display:flex;flex-direction:column}
+select{border:1px solid var(--low);border-radius:6px;background:#fff;padding:4px 8px;font-size:15px}
+#list{flex:1;min-height:0;overflow-y:auto;padding:8px}
+.item{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:9px 12px;margin-bottom:4px}
+.item:hover{background:var(--tint)}
+.item[aria-current=true]{background:#E9F0F6;border-color:var(--bar)}
+.item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item .row+.row{margin-top:4px}
+.item strong{font-size:17px}
+.item small{color:var(--grey);font-size:14px}
+.empty{color:var(--grey);padding:24px;text-align:center}
+#detail{flex:1;min-height:0;overflow-y:auto;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(250px,1fr);gap:18px;align-content:start}
+.title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.why{grid-column:1/-1;background:var(--high-t);border-radius:8px;padding:9px 14px}
+.why.calm{background:var(--green-t)}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{border:1px solid var(--low);background:#fff;border-radius:6px;padding:3px 14px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--bar);border-color:var(--bar);color:#fff}
+.seg button:disabled{color:#7A8794;background:#EDF1F5;border-color:var(--edge);cursor:default}
+.shot{display:block;width:100%;padding:0;border:1px solid var(--edge);border-radius:8px;background:#fff;overflow:hidden;cursor:zoom-in}
+.shot img{display:block;width:100%;max-height:340px;object-fit:contain}
+figure{margin:0}figcaption{font-size:15px;margin-top:7px}
+audio{display:block;width:100%;height:36px;margin-bottom:8px}
+audio+.shot img{max-height:270px}
+.hint{font-size:13px;color:var(--grey)}
+h3{margin:0 0 6px;font-size:16px;color:var(--navy)}
+#detail aside>*+h3{margin-top:14px}
+#detail .score i{background:#EDF1F5}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}dt{color:var(--grey)}dd{margin:0;text-align:right}
+#acts{border-top:1px solid var(--edge);padding:11px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#acts input{flex:1;min-width:170px;padding:6px 12px;border:1px solid var(--low);border-radius:6px}
+#acts .grow{flex:1}
+
+.verdict{border-radius:8px;padding:8px 12px;background:var(--green-t);font-size:15px}
+.verdict.tentative{background:var(--high-t)}.verdict.both_low{background:#EDF1F5}
+.verdict strong{display:block}
+
+/* archive page */
+.scroll{flex:1;min-height:0;overflow:auto}
+.sheet{width:100%}
+.sheet th{white-space:nowrap;position:sticky;top:0;background:var(--tint);color:var(--navy);text-align:left;padding:9px 14px}
+.sheet td{border-top:1px solid var(--edge);padding:8px 14px}
+#arch td{white-space:nowrap}
+.sheet button{background:none;border:0;padding:0;color:var(--navy);font-weight:bold;text-decoration:underline}
+#hist{list-style:none;margin:0;padding:8px 16px}
+#hist li{padding:8px 0;border-bottom:1px solid var(--edge)}
+#hist time{display:block;font-size:13px;color:var(--grey)}
+
+.sheet td.alarm{color:#A84A0C;font-weight:bold}
+.meter{display:flex;align-items:center;gap:8px}
+.meter i{width:64px;height:9px;border-radius:5px;background:#E3E9EF;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--bar)}
+#sites{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.site{padding:10px 16px;text-align:left;font-size:14px;color:var(--grey)}
+.site:hover{border-color:var(--bar)}
+.site .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.site strong{font-size:17px;color:var(--navy)}
+.site span+span{margin-top:3px}
+.site>span{display:block}.site>.row{display:flex}
+
+/* schedule as a list */
+#view{margin:0 auto 0 4px}
+#view button{padding:1px 12px;font-size:14px}
+#shifts{font-size:15px}
+#shifts th,#shifts td{padding:7px 9px}
+#shifts td{vertical-align:top}
+#shifts td:not(:last-child){white-space:nowrap}
+#shifts td:last-child{font-size:14px;color:var(--grey)}
+#shifts tr.moved td{background:#E9F0F6}
+.score+.note{margin:0 0 6px 70px;font-size:13px;color:var(--grey);line-height:1.4}
+
+/* interface page */
+#flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;flex:1;min-height:0}
+#flow .card{display:flex;flex-direction:column}
+#flow p{margin:0;padding:8px 16px;font-size:15px;color:var(--grey);border-bottom:1px solid var(--edge);min-height:66px}
+pre{flex:1;min-height:0;overflow:auto;margin:0;padding:12px 16px;font:14px/1.55 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* settings of the large language model */
+#llm{cursor:pointer}
+#llm:hover{border-color:var(--bar)}
+#llmbox{width:min(560px,94vw)}
+#llmform{display:flex;flex-direction:column;gap:10px}
+#llmform label{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:10px}
+#llmform input{width:100%;min-width:0;padding:7px 12px;border:1px solid var(--low);border-radius:6px}
+#llmform select{padding:7px 8px;font-size:16px}
+#llmform p{margin:0}
+.pair{display:flex;gap:8px}.pair .btn{flex:none}
+#llmmsg{border-radius:6px;padding:7px 12px;font-size:15px;background:#EDF1F5;overflow-wrap:anywhere}
+#llmmsg.bad{background:var(--high-t)}#llmmsg.good{background:var(--green-t)}
+
+#toast{position:fixed;left:50%;top:9px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:8px;padding:9px 20px;max-width:80vw;z-index:5;box-shadow:0 4px 16px #0003}
+dialog{border:0;border-radius:10px;padding:14px;width:min(1320px,94vw);max-height:94vh}
+dialog::backdrop{background:#0B1F33CC}
+dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}
+dialog .bar{justify-content:space-between;margin-bottom:8px}
+@media(max-width:1000px){body{height:auto}header{flex-wrap:wrap;gap:4px 16px;padding:8px 16px}nav{order:3;width:100%;overflow-x:auto}nav button{white-space:nowrap;padding:6px 10px}
+  .page{height:auto}#p-chat,.split,#flow{grid-template-columns:minmax(0,1fr)}#log{height:420px;flex:none}#tiles,#stats,#sites{grid-template-columns:repeat(2,1fr)}#detail{grid-template-columns:minmax(0,1fr)}#list{max-height:320px}}
+@media(prefers-reduced-motion:reduce){.order.moved{animation:none}}
+#source{font-size:13px;color:#52606D}
+#service{margin-left:auto;align-self:center}
+#service + #reset{margin-left:0}
+</style>
 </head>
 <body>
 <header>
@@ -76,7 +288,7 @@
     </div>
   </div>
 </main>
-<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果，设施为模拟场景；上传的文件只在本机处理；车流与降雨为示意值。<span id="llmnote"></span>“周三晚”指次日 00:00–05:00。</footer>
+<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果，设施为模拟场景；<span id="upnote">上传的文件只在本机处理；</span>车流为示意值，未采用天气预报时降雨也是示意值。<span id="llmnote"></span>“周三晚”指次日 00:00–05:00。</footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="zoom"><div class="bar"><strong id="ztitle"></strong><button class="btn" type="button" id="zclose">关闭</button></div><img id="zimg" alt=""></dialog>
 <dialog id="llmbox" aria-labelledby="llmtitle">
@@ -87,12 +299,1525 @@
     <label>密钥<input id="llmkey" type="password" autocomplete="new-password"></label>
     <label>模型<span class="pair"><input id="llmmodel" list="llmmodels" autocomplete="off" spellcheck="false" placeholder="填写或从列表选择"><button class="btn" type="button" id="llmlist">获取列表</button></span></label>
     <datalist id="llmmodels"></datalist>
-    <p class="hint">大模型负责理解指令和回答问题，排班仍由内置程序计算。接入后，输入的话、最近的对话和工单摘要会发送给所选服务；上传的照片、录音和数据文件不会发送。密钥以明文保存在本机的 runtime/llm.json，不进入仓库。</p>
+    <p class="hint">大模型负责查找数据、比较方案和起草文件，评分和排班仍由识别模型和求解程序计算。接入后，输入的话、最近的对话和工单资料会发送给所选服务；查询天气和文献时，城市名和检索词会发送给 Open-Meteo 和 Crossref；上传的照片、录音和数据文件不会发送。<span id="keynote">密钥以明文保存在本机的 runtime/llm.json，不进入仓库。</span></p>
     <p id="llmmsg" role="status" hidden></p>
     <div class="bar"><button class="btn main" id="llmsave">测试并保存</button><button class="btn warn" type="button" id="llmremove">移除</button></div>
   </form>
 </dialog>
 
-<script type="module" src="app.js"></script>
+<!-- scores of real test samples, from perception.fusion.compare -->
+<script type="application/json" id="cases">{"cases":{"samples":{"crack":{"tiny":{"order_id":"crack","probability":1.0,"degree":0.1,"severity":0.1,"confidence":0.95,"main_source":"visual","severity_percentile":0.37,"score":1.0,"measure":0.0049},"medium":{"order_id":"crack","probability":1.0,"degree":0.4,"severity":0.4,"confidence":0.95,"main_source":"visual","severity_percentile":0.78,"score":1.0,"measure":0.0199},"large":{"order_id":"crack","probability":1.0,"degree":0.88,"severity":0.88,"confidence":0.95,"main_source":"visual","severity_percentile":0.98,"score":1.0,"measure":0.044}},"fan":{"normal":{"order_id":"fan","probability":0.0,"degree":0.01,"severity":0.0,"confidence":0.94,"main_source":"audio","severity_percentile":0.0,"score":0.05,"measure":0.01},"slight":{"order_id":"fan","probability":0.93,"degree":0.6,"severity":0.55,"confidence":0.94,"main_source":"audio","severity_percentile":0.02,"score":0.64,"measure":1.2},"strong":{"order_id":"fan","probability":1.0,"degree":1.0,"severity":1.0,"confidence":0.94,"main_source":"audio","severity_percentile":0.97,"score":1.0,"measure":2.8}}},"cases":{"tiny/normal":{"more_severe":"crack","less_severe":"fan","verdict":"both_low","gap":0.1,"ratio":null,"reasons":[]},"tiny/slight":{"more_severe":"fan","less_severe":"crack","verdict":"tentative","gap":0.45,"ratio":5.5,"reasons":["按同类分位数比较，结论相反"]},"tiny/strong":{"more_severe":"fan","less_severe":"crack","verdict":"clear","gap":0.9,"ratio":10.0,"reasons":[]},"medium/normal":{"more_severe":"crack","less_severe":"fan","verdict":"clear","gap":0.4,"ratio":null,"reasons":[]},"medium/slight":{"more_severe":"fan","less_severe":"crack","verdict":"tentative","gap":0.15,"ratio":1.38,"reasons":["按同类分位数比较，结论相反"]},"medium/strong":{"more_severe":"fan","less_severe":"crack","verdict":"clear","gap":0.6,"ratio":2.5,"reasons":[]},"large/normal":{"more_severe":"crack","less_severe":"fan","verdict":"clear","gap":0.88,"ratio":null,"reasons":[]},"large/slight":{"more_severe":"crack","less_severe":"fan","verdict":"clear","gap":0.33,"ratio":1.6,"reasons":[]},"large/strong":{"more_severe":"fan","less_severe":"crack","verdict":"tentative","gap":0.12,"ratio":1.14,"reasons":["按同类分位数比较，结论相反"]}}},"pair_test":[{"group":"tiny_crack_strong_fan","expected":"fan","pairs":2000,"cracks":182,"fans":1045,"probability":0.192,"probability_tied":0.808,"severity":1.0,"clear":0.92},{"group":"large_crack_slight_fan","expected":"crack","pairs":2000,"cracks":15,"fans":57,"probability":0.979,"probability_tied":0.0195,"severity":1.0,"clear":1.0}]}</script>
+<script type="module">
+/* ---------- data: read from shared/ through python -m perception.serve ---------- */
+const OFFLINE = window.OFFLINE;                                    // set in the single-file demo page, see packaging/standalone.js
+async function getJson(url, optional) {
+  const r = await fetch(url);
+  if (optional && r.status === 404) return null;
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.json();
+}
+const [FACILITIES, RAW, RANKING, SAMPLES, GIVEN, SAVED] = await Promise.all([
+  getJson("/shared/facilities.json"), getJson("/shared/work_orders.json"), getJson("/shared/facility_ranking.json", true),
+  JSON.parse(document.getElementById("cases").textContent), getJson("/shared/plan.json", true).catch(() => "unreadable"), getJson("/api/session").then(x => x.session)
+]).catch(e => {
+  document.querySelector("main").textContent = location.protocol === "file:" ? "这个页面需要和本机服务一起使用。请双击“启动前端.bat”，或打开 packaging/build_page.py 生成的单文件演示页。" : "页面数据没有读到，请检查服务是否在运行，然后刷新。" + e.message;
+  throw e;
+});
+const LOAD = {T1: .48, B1: .52, B2: .50, E1: .55};                 // traffic load per facility, illustrative
+const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, {type: {tunnel: "隧道", bridge: "桥梁", elevated: "高架"}[f.type] || f.type, name: f.name.replace(/(\D)(\d)$/, "$1 $2"), near: f.neighbors, load: LOAD[f.id] ?? .5}]));
+const {cases: CASES, pair_test: PAIR_TEST} = SAMPLES;              // perception.fusion.compare: real test samples
+const DEFECT = {crack: "裂缝", spalling: "剥落", equipment_noise: "风机异响", water_leakage: "渗水", pothole: "坑槽", joint_damage: "伸缩缝损伤"};
+const MODS = {visual: "图像", audio: "声音", vibration: "振动"};
+// What the evidence of a work order (interface format) was measured with. Sound on concrete is impact echo; vibration in the tunnel is a fan bearing.
+const isFan = r => ["equipment_noise", "water_leakage"].includes(r.defect_type);
+const srcName = (r, m) => m === "audio" && !isFan(r) ? "敲击回波" : m === "vibration" && isFan(r) ? "轴承振动" : MODS[m];
+const INDIRECT = {spalling: "裂缝模型不能确认剥落，需要核对现场记录。", pothole: "裂缝模型不能确认坑槽，需要核对路面记录。",
+  joint_damage: "裂缝模型不能确认伸缩缝损伤，需要检查接缝。", water_leakage: "目前没有渗水专用检测，需要现场检查渗水和排水设备。"};
+// Work orders carry need_review without a reason, so it is derived from the rules in 数据接口对齐说明.md
+function reviewReason(r) {
+  const ev = Object.keys(MODS).filter(m => r.evidence[m]), score = ev.map(m => r.evidence[m].score);
+  if (r.confidence < .6 && Math.max(...score) - Math.min(...score) >= .5)
+    return ["证据互相矛盾", `${ev.map(m => r.evidence[m].note).join("；")}。各来源结论不一致，置信度只有 ${r.confidence.toFixed(2)}，低于 0.60。`];
+  if (INDIRECT[r.defect_type]) return ["病害超出识别范围", INDIRECT[r.defect_type]];
+  if (ev.length === 1) return ["只有一个来源", `只有${srcName(r, ev[0])}一个来源，需要补充证据。`];
+  if (r.confidence < .6) return ["置信度不足", `置信度只有 ${r.confidence.toFixed(2)}，低于 0.60。`];
+  return ["程度需要核查", "有来源报警，但严重度不高，需要核查。"];
+}
+const round2 = x => Math.round(x * 100) / 100;
+// x: extra fields of uploaded orders (summary, state, media, kind, why)
+function makeOrder(r, x = {}) {
+  const [kind, why] = !r.need_review ? ["", ""] : x.why ? [x.kind, x.why] : reviewReason(r);
+  return {id: r.order_id, fac: r.facility_id, defect: DEFECT[r.defect_type], sev: r.severity, conf: r.confidence, ev: r.evidence,
+    raw: r, state: null, media: null, imported: false, ...x, kind, why};
+}
+// summary of an order whose magnitudes are unknown
+const bare = r => ({order_id: r.order_id, probability: null, degree: null, severity: r.severity, confidence: r.confidence, main_source: null, severity_percentile: null});
+const ORDERS = [], byId = {};
+function setOrder(o) {
+  const i = ORDERS.findIndex(q => q.id === o.id);
+  if (i < 0) ORDERS.push(o); else ORDERS[i] = o;
+  noteCheck(o);
+  byId[o.id] = o;
+}
+function resetOrders() {
+  ORDERS.length = 0;
+  Object.keys(byId).forEach(i => delete byId[i]);
+  const summary = Object.fromEntries((RANKING || []).flatMap(f => f.ranking.map(x => [x.order_id, x])));
+  RAW.forEach(r => setOrder(makeOrder(r, {summary: summary[r.order_id] || bare(r)})));
+}
+// media: figures of uploaded orders; published orders point to files below shared/
+const shared = path => OFFLINE ? OFFLINE.file(path) : "/shared/" + path;
+const figure = (o, m) => o.ev[m]?.figure && shared(o.ev[m].figure);
+const media = (o, m) => o.media ? o.media[m] : figure(o, m);
+const sound = o => !isFan(o.raw) ? null : o.media ? o.media.wav : o.ev.audio?.figure && shared(o.ev.audio.figure.replace(/\.png$/, ".wav"));
+
+/* ---------- facts about the data and methods, searched by the language model; from perception/README.md and perception/data/README.md ---------- */
+const SOURCES = [
+  {name: "图像：混凝土表面裂缝", dataset: "SDNET2018", content: "56,092 张 256×256 子图，切自 230 张原始照片，分桥面、墙体、路面", method: "ResNet18 微调，输出裂缝概率；程度取裂缝暗纹面积，5% 记为满分", result: "测试集 8,291 张：AUC 0.938，召回率 0.711，漏检多于误报，桥面召回率最低", limit: "只识别有无裂缝，不能确认剥落、坑槽、伸缩缝损伤和渗水", url: "https://digitalcommons.usu.edu/all_datasets/48/"},
+  {name: "声音：风机录音", dataset: "DCASE 2020 Task 2（风机）", content: "4 台风机，每段 10 秒", method: "双分辨率频谱，与同一台风机的正常声音比较", result: "评估 936 段：平均 AUC 0.989，召回率 96.3%，误报率 4.5%", limit: "只适用于这 4 台风机；渗水工单用风机样本代替排水泵", url: "https://zenodo.org/records/3678171"},
+  {name: "声音：敲击回波", dataset: "IE2020", content: "8 块混凝土试板，2,016 条", method: "各频带能量占比，判断混凝土内部缺陷", result: "按试板留一检验：AUC 0.913，缺陷检出率 82.2%，误报率 12.9%", limit: "没有缺陷大小的标注，只影响异常概率，不影响程度", url: "https://doi.org/10.17632/pnyn2ccfhg.1"},
+  {name: "振动：桥梁频率", dataset: "KW51 铁路桥", content: "约 15 个月逐小时识别的 14 阶模态频率，使用其中 5 阶", method: "去除温度影响后的频率变化，变化 5% 记为满分", result: "加固前后共 271 天：日窗口 AUC 0.996", limit: "用加固引起的频率变化代替损伤，变化远大于一般早期损伤", url: "https://zenodo.org/records/3745914"},
+  {name: "振动：风机轴承", dataset: "UORED-VAFCLS", content: "20 个轴承，60 段", method: "高频振动水平与冲击，高出健康水平 20 dB 记为满分", result: "按轴承留一检验：AUC 0.948，故障检出率 85%，误报率 5%", limit: "样本少，结果的不确定性较大", url: "https://doi.org/10.17632/y2px5tg92h.5"},
+  {name: "证据融合与严重度", method: "D-S 证据理论，按各来源的可靠程度折扣后融合并校准，得到异常概率 P；严重度 = P × 程度 D；0.7 及以上为高风险，0.4 及以上为中风险；置信度低于 0.60 时需要复核", result: "4,000 个模拟案例：加入敲击回波后，漏检且未被复核拦住的从 10 例降到 1 例，复核率从 12.4% 升到 30.7%", limit: "满分参考值是课程假设；各数据集不是同一设施的实测，与设施的对应关系为模拟"},
+  {name: "排班", method: "搜索全部可行组合；作业时段 00:00–05:00，每晚作业数、相邻设施、降雨和处理期限为硬约束；延误用 BPR 函数估算", limit: "车流和延误为示意值；没有采用天气预报时，降雨也是示意值"}];
+
+/* ---------- calendar: night n is the evening of START + n, work runs 00:00-05:00 the next morning ---------- */
+const WEEK = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const TRAFFIC_WEEK = [1.05, 1, 1, 1.03, 1, 1.12, 1.15];            // Sunday first, illustrative
+const RAIN = [0, 0.4, 0, 3.2, 0, 0, 0.8], RAIN_MAX = 2;            // mm/h, illustrative
+const DAYS = [], TRAFFIC = [];
+let START;
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const daysBetween = (a, b) => Math.round((midnight(b) - midnight(a)) / 864e5);
+const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, "0")).join("-");
+const today = () => midnight(new Date());
+function setStart(d) {
+  START = midnight(d);
+  for (let n = 0; n < 7; n++) {
+    const w = plus(START, n).getDay();
+    DAYS[n] = WEEK[w];
+    TRAFFIC[n] = TRAFFIC_WEEK[w];
+  }
+}
+setStart(today());
+const level = o => o.sev >= .7 ? "high" : o.sev >= .4 ? "mid" : "low";
+const LEVEL = {high: "高风险", mid: "中风险", low: "低风险"};
+const label = o => `${o.id}（${FAC[o.fac].name} · ${o.defect}）`;
+
+// BPR: extra travel time when one of two lanes is closed (12 min free-flow, illustrative)
+function delay(o, n) {
+  const x = FAC[o.fac].load * TRAFFIC[n];
+  return 12 * .15 * ((2 * x) ** 4 - x ** 4);
+}
+
+/* ---------- state ---------- */
+// skip: orders a reviewer judged to be false alarms
+const fresh = () => ({blocks: [], rain: [...RAIN], crew: 2, relaxed: [], skip: []});
+let cons, plan, prev;
+// sky: {city, rain, start, time}, the forecast in use instead of RAIN
+const baseRain = c => c.sky?.rain ?? RAIN;
+const clone = c => JSON.parse(JSON.stringify(c));
+const active = c => ORDERS.filter(o => !c.skip.includes(o.id));
+const rainy = (c, n) => c.rain[n] > RAIN_MAX;
+const isBlocked = (c, o, n) => c.blocks.some(b => b.nights.includes(n) && (b.fac === o.fac || b.order === o.id));
+
+/* ---------- scheduler: exhaustive search with pruning ---------- */
+function solve(c, old) {
+  const list = active(c).sort((p, q) => q.sev - p.sev);
+  const options = list.map(o => {
+    const opt = [];
+    for (let n = 0; n < 7; n++) {
+      if (rainy(c, n) || isBlocked(c, o, n)) continue;
+      let cost = delay(o, n) + (level(o) === "high" && n < 2 ? 0 : .6 * o.sev * n);   // earlier for severe orders
+      if (level(o) === "high" && n > 1) cost += 1000 * (n - 1) * (.5 + o.sev);   // 48 h limit, most severe first
+      if (old && old[o.id] !== n) cost += 3;                      // avoid needless changes
+      opt.push([n, cost]);
+    }
+    opt.push([null, {high: 1e5, mid: 1e4, low: 40}[level(o)]]);
+    return opt.sort((p, q) => p[1] - q[1]);
+  });
+  const rest = Array(list.length + 1).fill(0);
+  for (let i = list.length - 1; i >= 0; i--) rest[i] = rest[i + 1] + options[i][0][1];
+  const nights = Array.from({length: 7}, () => []);
+  let best = Infinity, result = null;
+  const cur = Object.fromEntries(ORDERS.map(o => [o.id, null]));
+  (function go(i, cost) {
+    if (cost + rest[i] >= best - 1e-9) return;
+    if (i === list.length) { best = cost; result = {...cur}; return; }
+    const o = list[i];
+    for (const [n, extra] of options[i]) {
+      if (n !== null) {
+        if (nights[n].length >= c.crew || nights[n].some(f => FAC[o.fac].near.includes(f))) continue;
+        nights[n].push(o.fac);
+      }
+      cur[o.id] = n;
+      go(i + 1, cost + extra);
+      if (n !== null) nights[n].pop();
+    }
+  })(0, 0);
+  return result;
+}
+const violations = (c, p) => active(c).filter(o => !c.relaxed.includes(o.id) &&
+  (level(o) === "high" ? p[o.id] === null || p[o.id] > 1 : level(o) === "mid" && p[o.id] === null));
+
+// Independent check of every hard rule, shown to the user after each change
+function verify(c, p) {
+  if (c.skip.some(i => p[i] !== null)) return false;
+  for (let n = 0; n < 7; n++) {
+    const on = ORDERS.filter(o => p[o.id] === n);
+    if (on.length > c.crew || (on.length && rainy(c, n)) || on.some(o => isBlocked(c, o, n)) ||
+        on.some(o => on.some(q => FAC[o.fac].near.includes(q.fac)))) return false;
+  }
+  return !violations(c, p).length;
+}
+
+/* ---------- rendering ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+const chip = (cls, t) => el("span", {className: "chip " + cls, textContent: t});
+const btn = (t, onclick, cls = "") => el("button", {type: "button", className: "btn " + cls, textContent: t, onclick});
+function scoreBars(o, notes) {
+  return Object.entries(MODS).flatMap(([m, t]) => {
+    const s = o.ev[m] ? o.ev[m].score : null, fill = el("b");
+    fill.style.width = (s || 0) * 100 + "%";
+    const bar = el("div", {className: "score"}, o.ev[m] ? srcName(o.raw, m) : t, el("i", {}, fill), s === null ? "缺失" : s.toFixed(2));
+    return notes && s !== null ? [bar, el("p", {className: "note", textContent: o.ev[m].note})] : [bar];
+  });
+}
+const where = n => n === null ? "本周不排" : DAYS[n] + "晚";
+const waiting = o => plan[o.id] === null && level(o) !== "low" && !cons.relaxed.includes(o.id) && !cons.skip.includes(o.id);
+const whereOf = o => cons.skip.includes(o.id) ? "已移出排班" : waiting(o) ? "待排班" : where(plan[o.id]);
+
+function draw() {
+  const g = $("grid");
+  g.replaceChildren();
+  const head = el("tr", {}, el("th", {textContent: "设施"}));
+  DAYS.forEach((d, n) => head.append(el("th", {className: rainy(cons, n) ? "rain" : ""}, d + "晚",
+    el("small", {textContent: `${plus(START, n).getMonth() + 1}/${plus(START, n).getDate()}`}), ...(cons.rain[n] ? [el("small", {textContent: `雨 ${cons.rain[n]} mm/h`})] : []))));
+  g.append(head);
+  for (const f in FAC) {
+    const tr = el("tr", {}, el("th", {}, FAC[f].name, el("small", {textContent: f})));
+    for (let n = 0; n < 7; n++) {
+      const off = rainy(cons, n) || cons.blocks.some(b => b.fac === f && b.nights.includes(n));
+      const td = el("td", {className: off ? "blocked" : n < 2 ? "window" : ""});
+      for (const o of ORDERS.filter(o => o.fac === f)) {
+        const was = prev && prev[o.id] !== plan[o.id];
+        if (plan[o.id] === n) {
+          const b = el("button", {type: "button", className: `order ${level(o)}${was ? " moved" : ""}`, title: "点击查看排班理由"},
+            el("strong", {textContent: o.id}), el("small", {textContent: o.defect}));
+          if (o.why) b.append(el("small", {textContent: done[o.id] ? RESULT[done[o.id].result].short : "待复核"}));
+          b.onclick = () => send(`${o.id} 为什么这样排？`);
+          td.append(b);
+        } else if (was && prev[o.id] === n) td.append(el("div", {className: "ghost"}, el("span", {textContent: o.id}),
+          el("span", {textContent: cons.skip.includes(o.id) ? "已移出" : "原位置"})));
+      }
+      tr.append(td);
+    }
+    g.append(tr);
+  }
+  drawShifts();
+  const tags = consTags();
+  $("cons").replaceChildren("已加入的约束：", ...(tags.length ? tags.map(t => el("span", {textContent: t})) : ["暂无"]));
+  const all = active(cons), set = all.filter(o => plan[o.id] !== null), high = all.filter(o => level(o) === "high");
+  const inTime = high.filter(o => plan[o.id] !== null && plan[o.id] < 2).length;
+  const avg = avgDelay(plan);
+  const ok = verify(cons, plan);
+  $("stats").replaceChildren(...[
+    [`${set.length} / ${all.length}`, "已排工单"], [`${inTime} / ${high.length}`, "高风险 48 小时内", inTime < high.length],
+    [!ok ? "未通过" : cons.relaxed.length ? `例外 ${cons.relaxed.length} 项` : "通过", "约束校验", !ok || cons.relaxed.length],
+    [`${avg.toFixed(1)} 分钟`, "平均延误（示意）"]
+  ].map(([v, t, w]) => el("div", {className: w ? "warn" : ""}, el("b", {textContent: v}), t)));
+  $("source").textContent = "排班来源：" + (!given ? `页面内置排班（${noPlan}）` : ORDERS.some(o => plan[o.id] !== given.plan[o.id]) ? "协调模块 plan.json，已在页面内调整" : "协调模块 plan.json") +
+    (cons.sky ? `；降雨：${cons.sky.city}天气预报（Open-Meteo，${cons.sky.time} 查询）` : "");
+  drawQuick();
+  drawQueue();
+  drawArchive();
+  drawApi();
+  save();
+}
+// The same schedule as a list, with the fields of plan.json
+function drawShifts() {
+  const rows = [...ORDERS].sort((p, q) => (plan[p.id] ?? 9) - (plan[q.id] ?? 9) || q.sev - p.sev);
+  $("shifts").replaceChildren(
+    el("thead", {}, el("tr", {}, ...["工单", "作业时间", "封道车道", "延误（分钟）", "排班理由"].map(t => el("th", {textContent: t})))),
+    el("tbody", {}, ...rows.map(o => {
+      const r = planRecord(o), id = el("td", {}, el("button", {type: "button", textContent: o.id, onclick: () => open(o.id)}), " ", chip(level(o), LEVEL[level(o)]),
+        el("div", {textContent: `${FAC[o.fac].name} · ${o.defect}`}));
+      const cells = r ? [`${where(plan[o.id])}\n${r.start.slice(5, 10).replace("-", "/")} ${r.start.slice(11, 16)}–${r.end.slice(11, 16)}`, r.lanes_closed, r.est_delay_min.toFixed(1), r.reasons.filter(t => !t.startsWith("夜间低流量窗口")).join("；")]   // the window has its own column
+        : [whereOf(o), "", "", ""];
+      const tr = el("tr", {className: prev && prev[o.id] !== plan[o.id] ? "moved" : ""}, id, ...cells.map(t => el("td", {textContent: t})));
+      tr.children[1].style.whiteSpace = "pre";
+      return tr;
+    })));
+}
+function setView(v) {
+  for (const b of $("view").children) b.setAttribute("aria-pressed", b.dataset.view === v);
+  $("grid").hidden = v !== "grid";
+  $("rows").hidden = v !== "list";
+  document.querySelector(".legend").hidden = v !== "grid";
+}
+function consTags(c = cons) {
+  const tags = c.blocks.map(b => `${b.fac ? FAC[b.fac].name : b.order}：${b.nights.map(n => DAYS[n]).join("、")}晚不作业`);
+  if (c.sky) tags.push(`降雨采用${c.sky.city}天气预报`);
+  c.rain.forEach((r, n) => { if (r !== baseRain(c)[n]) tags.push(`${DAYS[n]}晚：降雨超限`); });
+  if (c.crew !== 2) tags.push(`每晚最多 ${c.crew} 个作业`);
+  c.relaxed.forEach(i => tags.push(`${i}：允许超过期限`));
+  return [...new Set(tags)];
+}
+
+/* ---------- pages ---------- */
+let page = "chat", toastTimer;
+function show(name) {
+  page = name;
+  for (const t of $("tabs").children) t.setAttribute("aria-selected", t.dataset.page === name);
+  for (const p of document.querySelectorAll(".page")) p.hidden = p.id !== "p-" + name;
+  document.querySelectorAll("audio").forEach(a => a.pause());
+  if (name === "chat") log.scrollTop = log.scrollHeight;
+}
+function toast(t) {
+  $("toast").textContent = t;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4500);
+}
+
+/* ---------- scene comparison ---------- */
+const LV = {crack: {tiny: "微小", medium: "中等", large: "明显"}, fan: {normal: "正常", slight: "轻微", strong: "明显"}};
+const space = f => FAC[f].name + (/\d$/.test(FAC[f].name) ? " " : "");
+const gap = t => /^W/.test(t) ? " " + t : t;
+// Orders judged to be false alarms leave the ranking.
+function ranked(f) {
+  const rows = active(cons).filter(o => o.fac === f).map(o => o.summary).sort((a, b) => b.severity - a.severity ||
+    (b.severity_percentile || 0) - (a.severity_percentile || 0) || (a.order_id < b.order_id ? -1 : 1));
+  return {rows, pairs: rows.flatMap((a, i) => rows.slice(i + 1).map(b => compare(a, b)))};
+}
+// Same rule as compare() in perception/fusion/compare.py
+function compare(a, b) {
+  if (b.severity > a.severity) [a, b] = [b, a];
+  const reasons = [], p = a.severity_percentile, q = b.severity_percentile;
+  if (a.severity - b.severity < .1) reasons.push("严重度接近");
+  if (p === null || q === null) reasons.push("缺少同类分位数，无法核对");
+  else if (p <= q) reasons.push("按同类分位数比较，结论相反");
+  const low = [a, b].filter(x => x.confidence < .6).map(x => x.order_id);
+  if (low.length) reasons.push(`${low.join("、")} 置信度低于 0.60`);
+  return {more_severe: a.order_id, less_severe: b.order_id, verdict: a.severity < .4 ? "both_low" : reasons.length ? "tentative" : "clear",
+    gap: round2(a.severity - b.severity), ratio: b.severity > 0 ? round2(a.severity / b.severity) : null, reasons};
+}
+// a: more severe, b: less severe; both are summaries from the perception output
+function verdictText(c, a, b, na, nb) {
+  const head = {clear: `${na}更严重`, tentative: `暂定${gap(na)}更严重`, both_low: "两者都是低风险"}[c.verdict], lines = [];
+  if (c.verdict === "both_low") return [head, ["严重度都低于 0.40，不需要优先处理。"]];
+  if (a.probability !== null && b.probability !== null && Math.abs(a.probability - b.probability) < .05) lines.push(`两者的异常概率接近（${a.probability.toFixed(2)} 与 ${b.probability.toFixed(2)}），差别在程度：${a.degree.toFixed(2)} 对 ${b.degree.toFixed(2)}。`);
+  else lines.push(`严重度 ${a.severity.toFixed(2)} 对 ${b.severity.toFixed(2)}。`);
+  for (const t of c.reasons) lines.push(t.includes("结论相反")
+    ? `换一种尺度，看各自在同类异常中的大小，${nb}更突出（${b.severity_percentile.toFixed(2)} 对 ${a.severity_percentile.toFixed(2)}），因此需要人工确认。` : t + "，需要人工确认。");
+  if (c.verdict === "clear") lines.push("换成同类异常中的相对大小来比，结论不变。");
+  if (c.ratio && c.ratio < 10) lines.push(`如果认为${gap(nb)}的后果更重，权重超过 ${c.ratio.toFixed(1)} 倍时顺序才会反转。`);
+  return [head, lines];
+}
+const zoom = (src, title) => { $("ztitle").textContent = title; $("zimg").src = src; $("zimg").alt = title; $("zoom").showModal(); };
+const orderName = i => `${i} ${byId[i].defect}`;
+function topVerdict(f) {
+  const {rows, pairs} = ranked(f);
+  if (rows.length < 2) return null;
+  const c = pairs.find(c => [c.more_severe, c.less_severe].every(i => i === rows[0].order_id || i === rows[1].order_id));
+  const find = i => rows.find(x => x.order_id === i);
+  return [c, find(c.more_severe), find(c.less_severe), orderName(c.more_severe), orderName(c.less_severe)];
+}
+// Comparison shown in the detail panel: with the most severe order of the facility, or the runner-up.
+function peerVerdict(o) {
+  const {rows, pairs} = ranked(o.fac), peer = rows.find(x => x.order_id !== o.id);
+  if (!peer || !rows.some(x => x.order_id === o.id)) return [];
+  const c = pairs.find(c => [c.more_severe, c.less_severe].every(i => i === o.id || i === peer.order_id));
+  const find = i => rows.find(x => x.order_id === i);
+  const [head, lines] = verdictText(c, find(c.more_severe), find(c.less_severe), orderName(c.more_severe), orderName(c.less_severe));
+  const line = c.verdict === "tentative" ? lines.find(t => t.includes("人工确认")) : lines[0];
+  return [el("h3", {textContent: "同场景比较"}), el("div", {className: "verdict " + c.verdict}, el("strong", {textContent: head}), line)];
+}
+
+/* ---------- queue and review ---------- */
+const RESULT = {
+  confirm: {name: "确认病害", short: "已确认", cls: "ok"},
+  site:    {name: "转现场核查", short: "现场核查", cls: "todo"},
+  dismiss: {name: "判为误报", short: "误报", cls: "none"}};
+let done = {}, history = [], cur = RAW[0].order_id, mod = null;
+const pending = () => ORDERS.filter(o => o.why && !done[o.id]).sort((p, q) => q.sev - p.sev);
+const FILTER = {
+  all: ["全部工单", () => true], todo: ["待复核", o => o.why && !done[o.id]], high: ["高风险", o => level(o) === "high"],
+  clash: ["证据矛盾", o => o.kind === "证据互相矛盾"], done: ["已处理", o => done[o.id]],
+  ...Object.fromEntries(Object.entries(FAC).map(([f, v]) => [f, [v.name, o => o.fac === f]]))};
+const TILES = [
+  ["todo", "待人工复核", "#E4EDF5", "#08477E", "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"],
+  ["high", "高风险工单", "#FBE5D6", "#A84A0C", "M12 4 2.5 20h19zM12 10v5M12 17.5v.5"],
+  ["clash", "证据互相矛盾", "#FDF0DC", "#8A5A00", "M3 8h15l-4-4M21 16H6l4 4"],
+  ["done", "已处理", "#E9F3E2", "#3F6B27", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12l3 3 5-6"]];
+const stateChip = o => done[o.id] ? chip(RESULT[done[o.id].result].cls, RESULT[done[o.id].result].name) : o.why ? chip("todo", "待复核") : chip("none", "无需复核");
+const now = () => new Date().toLocaleTimeString("zh-CN", {hour12: false});
+const record = t => { history.unshift([now(), t]); save(); };
+
+function open(id) { cur = id; mod = null; $("filter").value = "all"; drawQueue(); show("queue"); document.querySelector(".item[aria-current=true]").scrollIntoView({block: "nearest"}); }
+function drawQueue() {
+  $("badge").textContent = pending().length;
+  $("badge").hidden = !pending().length;
+  const f = $("filter").value || "all";
+  $("tiles").replaceChildren(...TILES.map(([k, t, bg, fg, d]) => {
+    const b = el("button", {type: "button", className: "card tile", onclick() { $("filter").value = f === k ? "all" : k; pickFirst(); }});
+    b.setAttribute("aria-pressed", f === k);
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="--bgc:${bg};--fgc:${fg}" aria-hidden="true"><path d="${d}"/></svg>`;
+    b.append(el("span", {}, t, el("b", {textContent: ORDERS.filter(FILTER[k][1]).length})));
+    return b;
+  }));
+  const rank = o => (FAC[f] ? cons.skip.includes(o.id) : !o.why || done[o.id]) * 10 - o.sev;   // one facility: by severity only
+  const list = ORDERS.filter(FILTER[f][1]).sort((p, q) => rank(p) - rank(q));
+  const top = $("list").scrollTop;
+  $("list").replaceChildren(...list.map(o => {
+    const b = el("button", {type: "button", className: "item", onclick() { cur = o.id; mod = null; drawQueue(); }},
+      el("span", {className: "row"}, el("strong", {textContent: o.id}), stateChip(o)),
+      el("span", {className: "row"}, `${FAC[o.fac].name} · ${o.defect}`, chip(level(o), `${LEVEL[level(o)]} ${o.sev.toFixed(2)}`)),
+      el("small", {textContent: o.kind || "各来源结论一致"}));
+    b.setAttribute("aria-current", o.id === cur);
+    return b;
+  }));
+  if (!list.length) $("list").append(el("div", {className: "empty", textContent: "没有符合条件的工单"}));
+  $("list").scrollTop = top;
+  drawDetail(byId[cur]);
+}
+function pickFirst() {
+  const hit = ORDERS.filter(FILTER[$("filter").value][1]);
+  if (hit.length && !hit.includes(byId[cur])) { cur = hit.sort((p, q) => q.sev - p.sev)[0].id; mod = null; }
+  drawQueue();
+}
+function drawDetail(o) {
+  const have = Object.keys(MODS).filter(m => o.ev[m]);
+  if (!have.includes(mod)) mod = have[0];
+  $("dhead").replaceChildren(
+    el("div", {className: "title"}, el("h2", {textContent: `${o.id} · ${FAC[o.fac].name}${/\d$/.test(FAC[o.fac].name) ? " " : ""}${o.defect}`}), chip(level(o), LEVEL[level(o)]), stateChip(o)),
+    btn("询问排班理由", () => { show("chat"); send(`${o.id} 为什么这样排？`); }));
+
+  const seg = el("div", {className: "seg"}, ...Object.entries(MODS).map(([m, t]) => {
+    const b = el("button", {type: "button", textContent: o.ev[m] ? srcName(o.raw, m) : t + "（缺失）", disabled: !o.ev[m], onclick() { mod = m; drawDetail(o); }});
+    b.setAttribute("aria-pressed", m === mod);
+    return b;
+  }));
+  const title = `${o.id} ${srcName(o.raw, mod)}证据`;
+  const fig = el("figure", {}, el("button", {type: "button", className: "shot", title: "点击放大", onclick() {
+    zoom(media(o, mod), title);
+  }}, el("img", {src: media(o, mod) || "", alt: title})));
+  if (!media(o, mod)) fig.replaceChildren(el("div", {className: "empty", textContent: "导入的文件没有附带证据图"}));
+  if (mod === "audio" && sound(o)) fig.prepend(el("audio", {controls: true, src: sound(o)}));
+  fig.append(el("figcaption", {}, o.ev[mod].note + (!o.media && o.raw.defect_type === "water_leakage" && mod !== "visual" ? "（用风机样本代替排水泵）" : ""), " ", el("span", {className: "hint", textContent: media(o, mod) ? "点击图片可放大" : ""})));
+
+  const rows = [["严重度", o.sev.toFixed(2)], ["置信度", o.conf.toFixed(2)], ["当前排班", whereOf(o)],
+    ["处理期限", {high: "48 小时内", mid: "7 天内", low: "可不排入本周"}[level(o)]]];
+  for (const n of notes[o.id] || []) rows.push(["巡检记录", n.text]);
+  if (done[o.id]) rows.push(["复核结论", RESULT[done[o.id].result].name], ["备注", done[o.id].note || "无"]);
+  $("detail").replaceChildren(
+    el("div", {className: "why" + (o.why && !done[o.id] ? "" : " calm"), textContent: done[o.id] ? `已处理：${RESULT[done[o.id].result].name}。原复核原因：${o.why}` : o.why ? "需要复核：" + o.why : "各来源结论一致，置信度达标，不需要人工复核。"}),
+    el("div", {}, seg, fig),
+    el("aside", {}, el("h3", {textContent: "各来源的异常评分"}), ...scoreBars(o, true), el("h3", {textContent: "工单信息"}),
+      el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {textContent: k}), el("dd", {textContent: v})])), ...peerVerdict(o)));
+
+  const acts = $("acts"), next = pending().find(q => q !== o);
+  const goNext = () => { cur = next.id; mod = null; if ($("filter").value === "done") $("filter").value = "todo"; drawQueue(); };
+  acts.replaceChildren();
+  if (o.why && !done[o.id]) {
+    const note = el("input", {placeholder: "复核备注（可不填）", maxLength: 60});
+    note.setAttribute("aria-label", "复核备注");
+    acts.append(note, btn("确认病害", () => review(o, "confirm", note.value), "main"), btn("转现场核查", () => review(o, "site", note.value)),
+      btn("判为误报", () => review(o, "dismiss", note.value), "warn"));
+  } else {
+    acts.append(el("span", {className: "grow", textContent: done[o.id] ? `${done[o.id].time} 已处理：${RESULT[done[o.id].result].name}` : "这张工单不需要处理"}));
+    if (done[o.id]) acts.append(btn("撤回结论", () => unreview(o)));
+    if (next) acts.append(btn("下一张待复核", goNext, "main"));
+  }
+}
+// A false alarm leaves the schedule, so the remaining orders are solved again.
+function review(o, result, note) {
+  done[o.id] = {result, note: note.trim(), time: now()};
+  let text = `${o.id} 复核结论：${RESULT[result].name}`;
+  if (result === "dismiss") {
+    const c = clone(cons), before = plan;
+    c.skip.push(o.id);
+    const p = solve(c, plan), others = diff(before, p).filter(q => q !== o);
+    text += "，已移出排班" + (others.length ? `，并调整 ${others.map(q => q.id).join("、")}` : "，其他工单不变");
+    if (violations(c, p).length) text += "。仍有高风险工单没有按期排入";
+    record(text);
+    apply(c, p);
+  } else {
+    text += result === "site" ? "，作业前先到现场核查" : "，按原排班执行";
+    record(text);
+    draw();
+  }
+  toast(text);
+  if (!busy) bot(P(text + "。"));
+}
+function unreview(o) {
+  if (cons.skip.includes(o.id)) {
+    const c = clone(cons);
+    c.skip = c.skip.filter(i => i !== o.id);
+    const p = solve(c, plan);
+    if (violations(c, p).length) return toast("按目前的约束，这张工单排不回去。请先在对话中清除约束。");
+    delete done[o.id];
+    record(`${o.id} 撤回复核结论，重新排入`);
+    apply(c, p);
+  } else {
+    delete done[o.id];
+    record(`${o.id} 撤回复核结论`);
+    draw();
+  }
+  toast(`${o.id} 已恢复为待复核`);
+  if (!busy) bot(P(`${o.id} 的复核结论已撤回，恢复为待复核。`));
+}
+
+/* ---------- archive and interface data ---------- */
+function meter(x) {
+  const fill = el("b");
+  fill.style.width = x * 100 + "%";
+  return el("div", {className: "meter"}, el("i", {}, fill), x.toFixed(2));
+}
+function drawSites() {
+  $("sites").replaceChildren(...Object.entries(FAC).map(([f, v]) => {
+    const list = active(cons).filter(o => o.fac === f).sort((p, q) => q.sev - p.sev), top = list[0], todo = list.filter(o => o.why && !done[o.id]).length;
+    return el("button", {type: "button", className: "card site", title: "查看这处设施的工单", onclick() { $("filter").value = f; pickFirst(); show("queue"); }},
+      el("span", {className: "row"}, el("strong", {textContent: v.name}), top ? chip(level(top), `${LEVEL[level(top)]} ${top.sev.toFixed(2)}`) : chip("none", "没有工单")),
+      el("span", {textContent: `${v.type} · ${list.length} 张工单 · ${todo} 张待复核`}),
+      el("span", {textContent: `相邻：${v.near.map(n => FAC[n].name).join("、")}，不同夜封道`}));
+  }));
+}
+function drawArchive() {
+  drawSites();
+  $("arch").replaceChildren(
+    el("thead", {}, el("tr", {}, ...["工单", "设施", "病害", ...Object.values(MODS), "严重度", "置信度", "排班", "复核状态"].map(t => el("th", {textContent: t})))),
+    el("tbody", {}, ...ORDERS.map(o => el("tr", {}, el("td", {}, el("button", {type: "button", textContent: o.id, onclick: () => open(o.id)})),
+      ...[FAC[o.fac].name, o.defect].map(t => el("td", {textContent: t})),
+      ...Object.keys(MODS).map(m => el("td", {className: o.ev[m]?.score >= .5 ? "alarm" : "", textContent: o.ev[m] ? o.ev[m].score.toFixed(2) : "—"})),
+      el("td", {}, chip(level(o), `${LEVEL[level(o)]} ${o.sev.toFixed(2)}`)), el("td", {}, meter(o.conf)), el("td", {textContent: whereOf(o)}), el("td", {}, stateChip(o))))));
+  $("hist").replaceChildren(...history.map(([t, s]) => el("li", {}, el("time", {textContent: t}), s)));
+}
+function planRecord(o) {
+  const n = plan[o.id];
+  if (n === null) return null;
+  if (given && given.plan[o.id] === n) return given.records[o.id];
+  const day = iso(plus(START, n + 1));
+  const mates = ORDERS.filter(q => q !== o && plan[q.id] === n);
+  return {order_id: o.id, start: day + "T00:00", end: day + "T05:00", lanes_closed: 1, est_delay_min: +delay(o, n).toFixed(1),
+    reasons: ["夜间低流量窗口 00:00-05:00",
+      {high: cons.relaxed.includes(o.id) ? "超过 48 小时，已经人工确认" : "高风险工单须在 48 小时内处理", mid: "中风险工单安排在 7 天内", low: "低风险工单使用空余窗口"}[level(o)],
+      `相邻设施 ${FAC[o.fac].near.join("、")} 当夜不封道`, ...(mates.length ? [`与 ${mates.map(q => q.id).join("、")} 同夜，不冲突`] : [])],
+    review_points: o.why && (!done[o.id] || done[o.id].result === "site") ? [o.why] : []};
+}
+function drawApi() {
+  const o = byId[$("pick").value || cur], json = x => JSON.stringify(x, null, 2);
+  $("j1").textContent = json(o.raw);
+  $("j2").textContent = json({constraints: consTags(), max_jobs_per_night: cons.crew,
+    review: done[o.id] ? {order_id: o.id, result: done[o.id].result, note: done[o.id].note} : null});
+  $("j3").textContent = json(planRecord(o)) + (plan[o.id] === null ? `\n\n// ${o.id}：${whereOf(o)}` : "");
+}
+
+/* ---------- chat ---------- */
+const log = $("log");
+const add = node => { log.append(node); log.scrollTop = log.scrollHeight; return node; };
+const P = t => el("p", {textContent: t});
+const UL = items => el("ul", {}, ...items.map(t => el("li", {textContent: t})));
+function bot(...kids) { return add(el("div", {className: "msg bot"}, ...kids)); }
+function choices(list) {
+  const box = el("div", {className: "opts"});
+  for (const [t, fn, keep] of list) box.append(el("button", {type: "button", textContent: t, onclick() {
+    if (keep) return fn();
+    if (busy) return;
+    box.querySelectorAll("button").forEach(b => b.disabled = true);
+    typeof fn === "string" ? send(fn) : fn();
+  }}));
+  return box;
+}
+let busy = false, session = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function trace(cmd, steps) {
+  const id = session, box = add(el("div", {className: "steps"}, "识别指令", el("code", {textContent: JSON.stringify(cmd)})));
+  for (const s of steps) {
+    await wait(550);
+    if (id !== session) return false;
+    box.append(el("div", {textContent: (s.includes("未通过") ? "✗ " : "✓ ") + s}));
+    log.scrollTop = log.scrollHeight;
+  }
+  await wait(350);
+  return id === session;
+}
+
+/* ---------- understanding ---------- */
+function parse(raw) {
+  const t = raw.replace(/\s/g, "").toUpperCase().replace(/(\d)号(桥|隧道|高架)/g, "$2$1")
+    .replace(/桥一/g, "桥1").replace(/桥(二|两)(?!座)/g, "桥2");
+  const orders = [...new Set((t.match(/W\d{1,3}/g) || []).map(x => "W" + x.slice(1).padStart(3, "0")))];
+  const nights = new Set();
+  for (const m of t.matchAll(/(?:周|星期|礼拜)([一二三四五六日天])/g)) nights.add(DAYS.indexOf("周" + m[1].replace("天", "日")));
+  for (const m of t.matchAll(/第([一二三四五六七1-7])(?:晚|天)/g)) nights.add("一二三四五六七".indexOf(m[1]) >= 0 ? "一二三四五六七".indexOf(m[1]) : +m[1] - 1);
+  if (/周末/.test(t)) { nights.add(DAYS.indexOf("周六")); nights.add(DAYS.indexOf("周日")); }
+  for (const [re, k] of [[/今晚|今天/, 0], [/明晚|明天/, 1], [/后天/, 2]]) {
+    const n = daysBetween(START, today()) + k;
+    if (re.test(t) && n >= 0 && n < 7) nights.add(n);
+  }
+  const facs = [];
+  if (/隧道|T1/.test(t)) facs.push("T1");
+  if (/桥1|B1|两座桥|所有桥/.test(t)) facs.push("B1");
+  if (/桥2|B2|两座桥|所有桥/.test(t)) facs.push("B2");
+  if (/高架|E1/.test(t)) facs.push("E1");
+  const crew = t.match(/(?:最多|只有|只能)(?:安排|做|有|派)?([一二两三123])(?:个|支|队)/);
+  // "微小裂缝和明显异响": crack and fan levels, read from the words next to each defect
+  const near = (word, table, other) => {
+    const m = t.match(new RegExp(`([^，,、。和与跟比]{0,6})(?:${word})([^，,、。和与跟比]{0,5})`));
+    return m && ((table.find(([re]) => re.test(m[1] + m[2].split(/哪|谁/)[0])) || [, other])[1]);
+  };
+  const crackLv = near("裂缝|开裂", [[/微|细|小|轻/, "tiny"], [/中/, "medium"], [/明显|大|宽|严重/, "large"]], "medium");
+  const fanLv = near("异响|噪声|噪音|风机", [[/正常/, "normal"], [/轻|小|微/, "slight"]], "strong");
+  const sample = !orders.length && crackLv && fanLv ? [crackLv, fanLv] : null;
+  return {t, orders, sample, nights: [...nights].sort(), facs, crew: crew && ("一1".includes(crew[1]) ? 1 : "三3".includes(crew[1]) ? 3 : 2),
+    rain: /雨/.test(t), no: /不能|不可|不行|不要|不许|禁止|避开|别|取消|不封|不施工|不作业|有活动|保通/.test(t)};
+}
+
+async function handle(raw) {
+  const q = parse(raw);
+  if (/重置|重新开始|恢复|撤销|清空|清除/.test(q.t)) return undoAll();
+  const bad = q.orders.filter(i => !byId[i]);
+  if (bad.length) return bot(P(`没有找到工单 ${bad.join("、")}。目前的工单是 ${ORDERS[0].id} 到 ${ORDERS.at(-1).id}。`));
+  if (/更严重|最严重|更要紧|哪个严重|谁严重|比较|对比/.test(q.t)) return severityAnswer(q);
+  const ask = /为什么|为何|为啥|怎么|解释|原因|理由|说明|[?？]/.test(q.t);
+  if (q.orders.length && (ask || !q.no)) return explain(byId[q.orders[0]], /复核/.test(q.t));
+  if (/复核/.test(q.t)) return listReview();
+  if (q.crew) return change({type: "crew_limit", max_per_night: q.crew}, c => { c.crew = q.crew; });
+  if (q.rain && !q.facs.length) {
+    if (!q.nights.length) return bot(P("哪一晚有雨？"), choices(DAYS.slice(0, 3).map(d => [d + "晚", `${d}晚上有大雨`])));
+    return change({type: "weather", nights: q.nights.map(n => DAYS[n]), rain: "over_limit"}, c => q.nights.forEach(n => { c.rain[n] = Math.max(5, c.rain[n]); }));
+  }
+  if (q.no) {
+    if (q.orders.length && q.nights.length)
+      return change({type: "add_constraint", order: q.orders, not_on: q.nights.map(n => DAYS[n])},
+        c => q.orders.forEach(i => c.blocks.push({order: i, nights: q.nights})));
+    if (!q.facs.length && !q.nights.length) return help("这条约束我还缺少设施和时间。可以这样说：");
+    if (!q.facs.length) return bot(P(`${q.nights.map(n => DAYS[n]).join("、")}晚，是哪一处设施不能封道？`),
+      choices(Object.values(FAC).map(f => [f.name, `${q.nights.map(n => DAYS[n]).join("、")}晚上${f.name}不能封道`])));
+    if (!q.nights.length) return bot(P(`${q.facs.map(f => FAC[f].name).join("、")}哪一晚不能封道？`),
+      choices(DAYS.map(d => [d + "晚", `${d}晚上${q.facs.map(f => FAC[f].name).join("、")}不能封道`])));
+    return change({type: "add_constraint", facility: q.facs, not_on: q.nights.map(n => DAYS[n])},
+      c => q.facs.forEach(f => c.blocks.push({fac: f, nights: q.nights})));
+  }
+  return help("这条指令暂不支持。目前支持五类：");
+}
+function help(text) {
+  bot(P(text), UL(["上传照片、录音、敲击回波、振动数据或工单 JSON，识别后自动更新排班", "增加约束并重排，例如“周三晚上桥 1 不能封道”", "解释某张工单，例如“W004 为什么要复核？”", "列出全部需要复核的工单", "比较同一场景的严重程度，例如“隧道 1 哪个更严重？”或“微小裂缝和明显异响哪个更严重？”"]));
+}
+
+/* ---------- the language model as an agent: tools and actions, see perception/llm.py ---------- */
+let model = {ready: false};
+const MAX_ROUNDS = 5;
+async function post(url, data) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  return r.json();
+}
+const reviewState = o => done[o.id] ? `已处理：${RESULT[done[o.id].result].name}` : o.why ? `待复核：${o.kind}` : "不需要";
+// What the model always sees. Details come from its searches. Files and figures are never included.
+function situation() {
+  const dialog = [...log.querySelectorAll(".msg")].slice(-9, -1).map(m => ({from: m.classList.contains("me") ? "用户" : "系统",
+    text: [...m.childNodes].filter(k => !k.classList?.contains("opts")).map(k => k.innerText ?? k.textContent).join("\n").slice(0, 500)}));
+  return {today: `${iso(today())} ${WEEK[today().getDay()]}`,
+    nights: DAYS.map((d, n) => ({name: d, date: iso(plus(START, n)), rain_mm_h: cons.rain[n]})),
+    rain_source: cons.sky ? `${cons.sky.city}天气预报` : "示意值",
+    facilities: Object.entries(FAC).map(([id, v]) => ({id, name: v.name, type: v.type, neighbors: v.near})),
+    rules: `高风险（严重度不低于 0.7）48 小时内处理，中风险（不低于 0.4）7 天内处理，低风险可以不排；每晚最多 ${cons.crew} 个作业；相邻设施不同夜封道；降雨超过 ${RAIN_MAX} mm/h 不作业`,
+    constraints: consTags(), schedule: planFacts(cons, plan),
+    orders: ORDERS.map(o => ({id: o.id, facility: o.fac, defect: o.defect, severity: o.sev, level: LEVEL[level(o)], confidence: o.conf, scheduled: whereOf(o), review: reviewState(o)})),
+    dialog};
+}
+const avgDelay = p => { const set = ORDERS.filter(o => p[o.id] !== null); return set.length ? set.reduce((s, o) => s + delay(o, p[o.id]), 0) / set.length : 0; };
+const planFacts = (c, p) => ({meets_all_rules: verify(c, p), scheduled: `${active(c).filter(o => p[o.id] !== null).length}/${active(c).length}`,
+  late_or_missing: violations(c, p).map(o => o.id),
+  high_risk_after_48h: active(c).filter(o => level(o) === "high" && (p[o.id] === null || p[o.id] > 1)).map(o => o.id), average_delay_min_illustrative: +avgDelay(p).toFixed(1)});
+
+/* tools: each returns [line for the user, result for the model] */
+const strings = v => Array.isArray(v) ? [...new Set(v.map(String))] : [];
+const unknown = (facs, orders, nights = []) => [...facs.filter(f => !Object.hasOwn(FAC, f)), ...orders.filter(i => !Object.hasOwn(byId, i)), ...nights.filter(d => !DAYS.includes(d))];
+async function online(url) {
+  const r = await fetch(url, {credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000)});
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+function orderFacts(o) {
+  const s = o.summary || {};
+  return {id: o.id, facility: FAC[o.fac].name, defect: o.defect, severity: o.sev, probability: s.probability ?? null, degree: s.degree ?? null, confidence: o.conf,
+    evidence: Object.fromEntries(Object.keys(MODS).filter(m => o.ev[m]).map(m => [srcName(o.raw, m), {score: o.ev[m].score, note: o.ev[m].note}])),
+    review: done[o.id] ? reviewState(o) : o.why || "不需要", inspection_notes: notes[o.id] || [], scheduled: whereOf(o),
+    nights: DAYS.map((d, n) => ({night: d, delay_min_illustrative: +delay(o, n).toFixed(1), cannot: n === plan[o.id] ? null : whyNot(o, n)}))};
+}
+const TOOLS = {
+  async search_records(t) {
+    if (t.topic === "sources") {
+      const words = String(t.query || "").toLowerCase().split(/[\s,，、]+/).filter(Boolean);
+      const hit = SOURCES.filter(s => words.some(w => JSON.stringify(s).toLowerCase().includes(w))), list = hit.length ? hit : SOURCES;
+      return [`查询数据与方法${words.length ? "：" + words.join("、") : ""}，${list.length} 条`, list];
+    }
+    if (t.topic === "history") return ["查询操作记录与巡检记录", {history: history.slice(0, 40).map(([time, text]) => ({time, text})), inspection_notes: notes}];
+    const facs = strings(t.facilities), orders = strings(t.orders), bad = unknown(facs, orders);
+    if (bad.length) return [`查询工单：没有 ${bad.join("、")}`, {error: `编号不存在：${bad.join("、")}`}];
+    const list = ORDERS.filter(o => !facs.length && !orders.length || facs.includes(o.fac) || orders.includes(o.id));
+    return [`查询工单资料：${list.length === ORDERS.length ? "全部" : ""}${list.length < 6 ? list.map(o => o.id).join("、") : ` ${list.length} 张`}`, list.map(orderFacts)];
+  },
+  // The largest hourly rainfall between 00:00 and 05:00 of each night. Each value covers the hour before its time.
+  async get_weather(t, found) {
+    const name = String(t.city || "上海").trim().slice(0, 40);
+    const place = (await online(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=zh&format=json`)).results?.[0];
+    if (!place) return [`查询天气预报：没有找到城市 ${name}`, {error: `没有找到城市 ${name}`}];
+    const w = await online(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&hourly=precipitation&timezone=auto&start_date=${iso(plus(START, 1))}&end_date=${iso(plus(START, 7))}`);
+    const at = Object.fromEntries(w.hourly.time.map((x, i) => [x, w.hourly.precipitation[i]]));
+    const rain = DAYS.map((d, n) => { const h = [1, 2, 3, 4, 5].map(k => at[`${iso(plus(START, n + 1))}T0${k}:00`]); return h.every(Number.isFinite) ? Math.round(Math.max(...h) * 10) / 10 : NaN; });
+    if (!rain.every(Number.isFinite)) return [`查询天气预报：${place.name}的预报不完整`, {error: "预报没有覆盖全部 7 晚"}];
+    found.weather = {city: place.name, rain, start: iso(START), time: `${iso(new Date())} ${now().slice(0, 5)}`};
+    const wet = DAYS.filter((d, n) => rain[n] > RAIN_MAX);
+    return [`查询天气预报：${place.name}，${wet.length ? wet.join("、") + "晚降雨超限" : "7 晚均不超限"}`,
+      {city: place.name, region: place.admin1, source: "Open-Meteo", limit_mm_h: RAIN_MAX, nights: DAYS.map((d, n) => ({night: d, max_rain_mm_h: rain[n], can_work: rain[n] <= RAIN_MAX}))}];
+  },
+  async search_papers(t, found) {
+    const query = String(t.query || "").trim().slice(0, 200);
+    if (!query) return ["检索文献：缺少检索词", {error: "query 不能为空"}];
+    const r = await online(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(query)}&rows=5&filter=type:journal-article,has-abstract:true&select=DOI,title,author,issued,container-title,abstract`);
+    const plain = s => new DOMParser().parseFromString(String(s || "").replace(/<[^>]*>/g, " "), "text/html").body.textContent.replace(/\s+/g, " ").trim();
+    const list = r.message.items.filter(x => x.DOI && x.title?.[0]).map(x => ({title: plain(x.title[0]), authors: (x.author || []).slice(0, 3).map(a => a.family || a.name).filter(Boolean).join(", ") + (x.author?.length > 3 ? " et al." : ""),
+      year: x.issued?.["date-parts"]?.[0]?.[0] ?? null, journal: plain(x["container-title"]?.[0]), url: "https://doi.org/" + encodeURI(x.DOI), abstract: plain(x.abstract).replace(/^Abstract\s*/i, "").slice(0, 700)}));
+    found.papers = [...(found.papers || []), ...list.filter(p => !found.papers?.some(q => q.url === p.url))];
+    return [`检索文献：${query}，${list.length} 篇`, list];
+  },
+  async try_plans(t, found) {
+    const plans = Array.isArray(t.plans) ? t.plans.slice(0, 4) : [];
+    if (!plans.length) return ["试算方案：没有给出方案", {error: "plans 不能为空"}];
+    const out = plans.map((p, i) => {
+      const name = String(p?.name || `方案 ${i + 1}`).slice(0, 30), e = planEdit(p || {}, found);
+      if (e.error) return {name, error: e.error};
+      const c = clone(cons);
+      e.edit(c);
+      const q = solve(c, plan), facts = planFacts(c, q);
+      found.plans = [...found.plans.filter(x => x.name !== name), {name, edit: e.edit, cmd: e.cmd, facts, base: cons}];
+      return {name, ...facts, moved: diff(plan, q).map(o => ({order: o.id, from: where(plan[o.id]), to: where(q[o.id])}))};
+    });
+    const good = out.filter(x => x.meets_all_rules).length, bad = out.filter(x => x.error).length;
+    return [`试算 ${out.length} 个方案：${good} 个满足规则${bad ? `，${bad} 个编号有误` : ""}`, {current: planFacts(cons, plan), plans: out}];
+  }};
+// A plan of the model as changes to the present constraints
+function planEdit(p, found) {
+  const list = k => Array.isArray(p[k]) ? p[k] : [], blocks = list("blocks").map(b => ({facs: strings(b?.facilities), orders: strings(b?.orders), names: strings(b?.nights)}));
+  const wet = strings(p.rain_nights), late = strings(p.late_orders), crew = p.max_per_night || 0;
+  const bad = [...blocks.flatMap(b => unknown(b.facs, b.orders, b.names)), ...unknown([], late, wet)];
+  if (bad.length) return {error: `编号或夜晚不存在：${bad.join("、")}`};
+  if (blocks.some(b => !b.names.length || !b.facs.length && !b.orders.length)) return {error: "blocks 需要写明 nights，以及 facilities 或 orders"};
+  if (![0, 1, 2, 3].includes(crew)) return {error: "max_per_night 只能是 0 到 3"};
+  if (p.use_forecast && !found.weather) return {error: "还没有查询天气预报"};
+  return {cmd: {...(blocks.length ? {blocks: blocks.map(b => ({...(b.facs.length ? {facility: b.facs} : {}), ...(b.orders.length ? {order: b.orders} : {}), not_on: b.names}))} : {}),
+      ...(wet.length ? {rain_nights: wet} : {}), ...(crew ? {max_per_night: crew} : {}), ...(late.length ? {late_orders: late} : {}), ...(p.use_forecast ? {use_forecast: true} : {})},
+    edit(c) {
+      if (p.use_forecast) useForecast(c, found.weather);
+      for (const b of blocks) {
+        const nights = b.names.map(d => DAYS.indexOf(d)).sort();
+        b.facs.forEach(fac => c.blocks.push({fac, nights}));
+        b.orders.forEach(order => c.blocks.push({order, nights}));
+      }
+      wet.forEach(d => { const n = DAYS.indexOf(d); c.rain[n] = Math.max(5, c.rain[n]); });
+      if (crew) c.crew = crew;
+      c.relaxed = [...new Set([...c.relaxed, ...late])];
+    }};
+}
+// Rain reported by the user stays in force
+function useForecast(c, w) {
+  const said = c.rain.map((r, n) => r !== baseRain(c)[n] ? r : 0);
+  c.sky = w;
+  c.rain = w.rain.map((r, n) => Math.max(r, said[n]));
+}
+const forecastChange = w => iso(START) !== w.start ? bot(P("排班的起始日期已经改变，请重新查询天气。")) : change({type: "apply_forecast", city: w.city, rain_mm_h: w.rain}, c => useForecast(c, w));
+
+// One action of the model in the terms of this page, or null when anything in it is unknown or missing
+function readAction(a, found) {
+  const facs = strings(a.facilities), orders = strings(a.orders), names = strings(a.nights), nights = names.map(d => DAYS.indexOf(d)).sort(), text = k => typeof a[k] === "string" ? a[k].trim() : "";
+  if (unknown(facs, orders, names).length) return null;
+  switch (a.type) {
+    case "add_constraint": return nights.length && (facs.length || orders.length) ? {cmd: {type: a.type, ...(facs.length ? {facility: facs} : {}), ...(orders.length ? {order: orders} : {}), not_on: names},
+      edit(c) { facs.forEach(fac => c.blocks.push({fac, nights})); orders.forEach(order => c.blocks.push({order, nights})); }} : null;
+    case "weather": return nights.length ? {cmd: {type: a.type, nights: names, rain: "over_limit"}, edit(c) { nights.forEach(n => { c.rain[n] = Math.max(5, c.rain[n]); }); }} : null;
+    case "apply_forecast": return found.weather ? {cmd: {type: a.type, city: found.weather.city, rain_mm_h: found.weather.rain}, edit(c) { useForecast(c, found.weather); }} : null;
+    case "crew_limit": return [1, 2, 3].includes(a.max_per_night) ? {cmd: {type: a.type, max_per_night: a.max_per_night}, edit(c) { c.crew = a.max_per_night; }} : null;
+    case "clear_constraints": return {clear: true};
+    case "add_note": return orders.length === 1 && ["abnormal", "normal"].includes(a.finding) && text("text") ? {run: () => addNote(byId[orders[0]], a.finding, text("text").slice(0, 200))} : null;
+    case "write_document": return text("title") && text("text") ? {run: () => showDocument(text("title").slice(0, 60), text("text").slice(0, 2000), orders.map(i => byId[i]), found)} : null;
+    case "explain_schedule": case "explain_review":
+      return orders.length ? {async run() { for (const i of orders.slice(0, 3)) await explain(byId[i], a.type === "explain_review"); }} : null;
+    case "compare_severity": {
+      const sample = !orders.length && !facs.length && Object.hasOwn(LV.crack, a.crack) && Object.hasOwn(LV.fan, a.fan) ? [a.crack, a.fan] : null;
+      return {run: () => severityAnswer({orders, facs, sample})};
+    }
+    case "list_review": return {run: listReview};
+  }
+  return null;
+}
+
+/* text records of an inspection: they never change a score, but a contradiction needs a person */
+let notes = {};
+function noteCheck(o) {
+  o.kind0 ??= o.kind;
+  o.why0 ??= o.why;
+  [o.kind, o.why] = [o.kind0, o.why0];
+  const last = notes[o.id]?.at(-1);
+  if (!last || (last.finding === "abnormal") === (o.sev >= .4)) return false;
+  o.kind = o.kind0 || "巡检记录与评分不一致";
+  o.why = `${o.why0}巡检记录为“${last.text}”，与${LEVEL[level(o)]}的评分不一致。`;
+  return true;
+}
+function addNote(o, finding, text) {
+  (notes[o.id] ??= []).push({finding, text, time: `${iso(new Date())} ${now().slice(0, 5)}`});
+  const clash = noteCheck(o);
+  record(`${o.id} 登记巡检记录：${text}`);
+  draw();
+  bot(P(`已为 ${label(o)}登记巡检记录：${text}`),
+    P(clash ? `记录为现场${finding === "abnormal" ? "有异常" : "正常"}，而评分是${LEVEL[level(o)]}（${o.sev.toFixed(2)}），两者不一致。` + (done[o.id] ? "这张工单已有复核结论，请重新核对。" : "已标为待复核。") + "评分没有改变，可以上传新的照片或检测数据重新识别。"
+      : `记录与评分一致（${LEVEL[level(o)]}，${o.sev.toFixed(2)}），评分和排班不变。`), choices([["查看工单", () => open(o.id), true]]));
+}
+function showDocument(title, text, orders, found) {
+  const row = o => { const r = planRecord(o); return `${label(o)}：` + (r ? `${where(plan[o.id])}（${r.start.slice(0, 10)} ${r.start.slice(11, 16)}–${r.end.slice(11, 16)}），封闭 ${r.lanes_closed} 条车道，预计延误 ${r.est_delay_min.toFixed(1)} 分钟（示意）` + (r.review_points.length ? `。复核要点：${r.review_points.join("；")}` : "") : whereOf(o)); };
+  const list = orders.map(row), all = [title, "", text, ...(list.length ? ["", "工单安排：", ...list.map((t, i) => `${i + 1}. ${t}`)] : []), "", "正文由大模型起草，工单安排取自排班表。发布前请人工核对。"].join("\r\n");
+  bot(el("h3", {textContent: title}), ...text.split(/\n+/).map(P), ...(list.length ? [P("工单安排（取自排班表）："), UL(list)] : []), ...numberHint(text, found), choices([
+    ["下载", () => {
+      const a = el("a", {href: URL.createObjectURL(new Blob(["\ufeff" + all], {type: "text/plain;charset=utf-8"})), download: `${title.replace(/[\\/:*?"<>|]/g, "_")}.txt`});
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+    }, true],
+    ["复制", () => navigator.clipboard.writeText(all).then(() => toast("已复制"), () => toast("浏览器不允许复制，请使用下载。")), true]]));
+}
+// Decimals, percentages and order numbers of a text that appear nowhere in the data the model was given
+function strayNumbers(text, facts) {
+  const given = JSON.stringify(facts), known = (given.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => +x.replaceAll(",", ""));
+  const stray = (text.match(/\d+\.\d+%?|\d+%/g) || []).filter(x => {
+    const v = parseFloat(x), half = .5 / 10 ** (x.match(/\.(\d+)/)?.[1].length ?? 0) + 1e-9;
+    return !known.some(k => Math.abs(k - v) <= half || x.endsWith("%") && Math.abs(k * 100 - v) <= half);
+  });
+  return [...new Set([...stray, ...(text.match(/W\d{3}/g) || []).filter(i => !Object.hasOwn(byId, i))])];
+}
+function numberHint(text, found) {
+  const stray = strayNumbers(text, found.facts);
+  return [el("p", {className: "hint", textContent: stray.length ? `由大模型生成。${stray.join("、")} 不在所用数据中，可能是推算值，请核对。` : "由大模型生成，其中的小数、百分数和工单编号已与所用数据核对。"})];
+}
+function showFound(found, forecastUsed) {
+  if (found.weather) {
+    const w = found.weather;
+    bot(P(`${w.city}天气预报，各晚 00:00–05:00 的最大小时降雨（mm/h）：`), el("table", {}, el("tr", {}, ...DAYS.map(d => el("th", {textContent: d}))), el("tr", {}, ...w.rain.map(r => el("td", {className: r > RAIN_MAX ? "over" : "", textContent: r})))),
+      el("p", {className: "hint", textContent: `来源：Open-Meteo，${w.time} 查询；超过 ${RAIN_MAX} mm/h 不作业`}), ...(forecastUsed ? [] : [choices([["按预报重新排班", () => run(() => forecastChange(w))]])]));
+  }
+  if (found.plans.length) {
+    const base = found.plans[0].base, row = (name, f) => el("tr", {}, ...[name, f.high_risk_after_48h.join("、") || "无", f.meets_all_rules ? "满足" : f.late_or_missing.length ? `${f.late_or_missing.join("、")} 不满足` : "不满足", f.scheduled, f.average_delay_min_illustrative.toFixed(1)].map((t, i) => el("td", {className: i > 2 || t === "满足" ? "nowrap" : "", textContent: t})));
+    const fit = found.plans.filter(p => p.facts.meets_all_rules && Object.keys(p.cmd).length);
+    bot(P("求解程序的试算结果："), el("table", {}, el("tr", {}, ...["方案", "高风险超期", "规则", "已排", "延误"].map(t => el("th", {className: "nowrap", textContent: t}))),
+      row("当前排班", planFacts(cons, plan)), ...found.plans.map(p => row(p.name, p.facts))),
+      el("p", {className: "hint", textContent: "延误为平均值，单位分钟，示意"}),
+      ...(fit.length ? [P("排班没有改动。采用哪一个？"), choices(fit.map(p => [p.name, () => run(() => cons !== base ? bot(P("排班在试算之后已经改过，请重新试算。")) : change({type: "adopt_plan", name: p.name, ...p.cmd}, p.edit))]))] : []));
+  }
+  if (found.papers?.length) bot(P("检索到的文献："), el("ul", {}, ...found.papers.slice(0, 8).map(p => el("li", {}, el("a", {href: p.url, target: "_blank", rel: "noreferrer", textContent: p.title}), `。${[p.authors, p.year, p.journal].filter(Boolean).join("，")}`))),
+    el("p", {className: "hint", textContent: "来源：Crossref，仅检索题录和摘要"}));
+}
+
+async function ask(text) {
+  const id = session, context = situation(), results = [], found = {plans: [], facts: [context, results, text]};
+  const step = await steps("大模型处理过程", model.model);
+  const during = async (line, work) => {                             // a line that stays while something is running
+    const box = el("div", {textContent: "… " + line});
+    step.box.append(box);
+    log.scrollTop = log.scrollHeight;
+    try { return await work(); } finally { box.remove(); }
+  };
+  const doing = {get_weather: "正在查询天气预报", search_papers: "正在检索文献", try_plans: "正在试算方案"};
+  let r, problem = "", todo = [];
+  for (let round = 0; ; round++) {
+    try { r = await during(results.length ? "根据结果继续分析" : "正在分析需求", () => post("/api/chat", {text, context, results})); } catch { r = {error: "本机服务没有响应。"}; }
+    if (id !== session) return;
+    if (r.error || !r.tools?.length || round === MAX_ROUNDS) break;
+    for (const t of r.tools.slice(0, 4)) {
+      let line, result;
+      try { [line, result] = Object.hasOwn(TOOLS, t.name) ? await during(doing[t.name] || "正在查询记录", () => TOOLS[t.name](t, found)) : ["没有这个工具", {error: "没有这个工具"}]; }
+      catch { [line, result] = [`${{get_weather: "查询天气预报", search_papers: "检索文献"}[t.name] || "查询"}：连接失败`, {error: "连接失败，没有得到结果"}]; }
+      if (id !== session) return;
+      results.push({tool: t, result});
+      if (!await step(line, !result.error)) return;
+    }
+    if (round === MAX_ROUNDS - 1) results.push({note: "工具次数已用完，请直接给出 actions 或 reply。"});
+  }
+  if (r.error) problem = r.error;
+  else {
+    todo = r.actions.map(a => readAction(a, found));
+    problem = todo.includes(null) ? "返回的操作不完整或编号不存在，没有执行。" : !todo.length && !r.reply && !r.unhandled ? "没有给出操作或回答。" : "";
+  }
+  if (problem && !results.length) return await step(problem + "改用关键词规则", false) && handle(text);
+  if (problem) {
+    if (!await step(problem, false)) return;
+    showFound(found);
+    return bot(P("大模型没有完成这个要求，排班没有改动。可以换一种说法再试。"));
+  }
+  if (!await step(todo.length ? `得到 ${todo.length} 个操作，编号和夜晚核对通过` : "完成分析")) return;
+  const quote = t => bot(...t.split(/\n+/).map(P), ...numberHint(t, found)), edits = todo.filter(a => a.edit), clears = todo.some(a => a.clear);
+  showFound(found, edits.some(a => a.cmd.type === "apply_forecast"));
+  if (r.reply) quote(r.reply);
+  if (r.unhandled) quote("没有处理的部分：" + r.unhandled);
+  const runs = async () => { for (const a of todo.filter(a => a.run)) { await a.run(); if (id !== session) return; } };
+  const act = async () => {
+    if (clears) undoAll();
+    if (edits.length) {                                              // all constraints of one sentence are solved together
+      const before = cons;
+      await change(edits.length === 1 ? edits[0].cmd : edits.map(a => a.cmd), c => edits.forEach(a => a.edit(c)));
+      if (id !== session || cons === before) return;                  // the user has to decide first
+    }
+    await runs();
+  };
+  if (!found.papers || !clears && !edits.length) return act();
+  // Texts from the internet were read, so a change of the schedule needs a click
+  const c = clears ? fresh() : clone(cons), had = consTags();
+  edits.forEach(a => a.edit(c));
+  bot(P("这次参考了联网文献，修改排班前请确认："), UL([...(clears ? ["清除全部约束"] : []), ...consTags(c).filter(t => clears || !had.includes(t))]), choices([["执行", () => run(act)], ["不执行", () => bot(P("好的，排班保持不变。"))]]));
+}
+
+/* settings; the key goes to the local service and never comes back */
+const SERVICES = [["DeepSeek", "openai", "https://api.deepseek.com"], ["通义千问（阿里云百炼）", "openai", "https://dashscope.aliyuncs.com/compatible-mode/v1"],
+  ["智谱 GLM", "openai", "https://open.bigmodel.cn/api/paas/v4"], ["Kimi", "openai", "https://api.moonshot.cn/v1"], ["Claude", "claude", "https://api.anthropic.com", "claude-opus-5-6"],
+  ["本机 Ollama", "openai", "http://127.0.0.1:11434/v1"], ["第三方接口（OpenAI 格式）", "openai", ""]]
+  .filter(([, , url]) => !OFFLINE || ["https://api.deepseek.com", ""].includes(url));   // the demo page calls the service itself, which not every provider allows
+if (OFFLINE) {
+  $("upnote").textContent = "演示样本由训练好的模型事先识别，页面读取其结果；";
+  $("keynote").textContent = "密钥只保留在当前标签页，关闭后需要重新填写。";
+}
+function drawModel() {
+  if (plan) drawQuick();
+  $("llm").textContent = model.ready ? `大模型：${model.model}` : "大模型未接入";
+  $("llm").className = "chip " + (model.ready ? "ok" : "none");
+  $("llmnote").textContent = model.ready ? "输入的话由大模型处理，对话和工单资料会发送给所配置的服务，联网查询会发送城市名和检索词。" : "指令由关键词规则识别，尚未接入大模型。";
+}
+async function loadModel() {
+  try { model = await getJson("/api/llm"); } catch { model = {ready: false}; }
+  drawModel();
+}
+function say(text, cls = "") {
+  $("llmmsg").textContent = text;
+  $("llmmsg").className = cls;
+  $("llmmsg").hidden = !text;
+}
+const settings = () => ({kind: SERVICES[$("llmkind").value][1], base_url: $("llmurl").value, model: $("llmmodel").value, key: $("llmkey").value});
+function pickService() {
+  const [, , url, name = ""] = SERVICES[$("llmkind").value];
+  $("llmurl").value = url;
+  $("llmmodel").value = name;
+  $("llmkey").value = "";
+  $("llmmodels").replaceChildren();
+  keyHint();
+}
+function keyHint() {
+  const s = settings(), kept = model.has_key && s.kind === model.kind && s.base_url.trim().replace(/\/+$/, "") === model.base_url;
+  $("llmkey").placeholder = kept ? "已保存，不修改可留空" : /^http:\/\//.test(s.base_url) ? "本机服务可不填" : "粘贴服务商提供的密钥";
+}
+function openModel() {
+  if (model.ready) {
+    const i = SERVICES.findIndex(([, k, u]) => k === model.kind && u === model.base_url);
+    $("llmkind").value = i >= 0 ? i : model.kind === "claude" ? SERVICES.findIndex(s => s[1] === "claude") : SERVICES.length - 1;
+    pickService();
+    $("llmurl").value = model.base_url;
+    $("llmmodel").value = model.model;
+    keyHint();
+  } else pickService();
+  $("llmremove").hidden = !model.ready;
+  say("");
+  $("llmbox").showModal();
+}
+async function modelRequest(url, data, text) {
+  const list = $("llmform").querySelectorAll("button");
+  list.forEach(b => b.disabled = true);
+  say(text);
+  let r;
+  try { r = await post(url, data); } catch { r = {error: "本机服务没有响应，请检查服务窗口。"}; }
+  list.forEach(b => b.disabled = false);
+  say(r.error || "", "bad");
+  return r.error ? null : r;
+}
+
+/* ---------- actions ---------- */
+const diff = (a, b) => ORDERS.filter(o => a[o.id] !== b[o.id]);
+function changeTable(list, a, b) {
+  return el("table", {}, el("tr", {}, ...["工单", "原来", "现在"].map(t => el("th", {textContent: t}))),
+    ...list.map(o => el("tr", {}, ...[label(o), a[o.id] === undefined ? "新工单" : a[o.id] === null && level(o) !== "low" ? "未排入" : where(a[o.id]), where(b[o.id])].map(t => el("td", {textContent: t})))));
+}
+function apply(c, p) { prev = plan; cons = c; plan = p; draw(); }
+
+async function change(cmd, edit) {
+  const base = cons, c = clone(cons);
+  edit(c);
+  const p = solve(c, plan), late = violations(c, p);
+  if (!await trace(cmd, ["写入约束，交给协调层", "重新搜索可行排班", late.length ? "校验未通过：部分工单无法按期完成" : "校验通过"])) return;
+  const stale = () => cons !== base && bot(P("排班在此期间已经改过，请重新输入这条约束。"));
+  if (stale()) return;
+  const before = plan, list = diff(before, p);
+  const commit = extra => {
+    const had = consTags();
+    cons = c;
+    const added = consTags().filter(t => !had.includes(t));
+    record(`${added.length ? "加入约束：" + added.join("；") : "约束未变"}。调整 ${list.length} 张工单${extra}`);
+    apply(c, p);
+  };
+  if (late.length) {
+    const high = late.filter(o => level(o) === "high"), mid = late.filter(o => level(o) !== "high");
+    const items = high.map(o => p[o.id] === null ? `${label(o)}：本周排不进去` : `${label(o)}：只能排到${where(p[o.id])}，超过 48 小时`)
+      .concat(mid.map(o => `${label(o)}：本周排不进去`));
+    return bot(P("加入这条约束后，没有满足全部规则的排法："), UL(items), P("排班表暂未改动，请决定："), choices([
+      ["接受延后", () => {
+        add(el("div", {className: "msg me", textContent: "接受延后"}));
+        if (stale()) return;
+        c.relaxed.push(...late.map(o => o.id));
+        commit("，例外经人工确认");
+        bot(P(`已按你的决定更新，共调整 ${list.length} 张工单。`), changeTable(list, before, p),
+          P(`${late.map(o => o.id).join("、")} 已标记为经人工确认的例外。`));
+      }],
+      ["放弃这条约束", () => {
+        add(el("div", {className: "msg me", textContent: "放弃这条约束"}));
+        bot(P("好的，保持原来的排班。"));
+      }]]));
+  }
+  commit("");
+  if (!list.length) return bot(P("已加入约束。现有排班本来就满足，不需要调整。"));
+  const direct = list.filter(o => before[o.id] !== null && (isBlocked(c, o, before[o.id]) || rainy(c, before[o.id])));
+  const kids = [P(`已加入约束并重新排班，共调整 ${list.length} 张工单。`), changeTable(list, before, p)];
+  if (direct.length && direct.length < list.length)
+    kids.push(P(`直接受影响的是 ${direct.map(o => o.id).join("、")}。其他工单一起调整，是为了避开相邻设施，并守住 48 小时期限和每晚 ${c.crew} 个作业的上限。`));
+  bot(...kids);
+}
+
+function whyNot(o, n) {
+  if (level(o) === "high" && n > 1 && !cons.relaxed.includes(o.id)) return "超过 48 小时期限";
+  if (rainy(cons, n)) return "降雨超过阈值";
+  if (isBlocked(cons, o, n)) return "已有约束，不能作业";
+  const on = ORDERS.filter(q => q !== o && plan[q.id] === n), near = on.filter(q => FAC[o.fac].near.includes(q.fac));
+  if (near.length) return `相邻的${[...new Set(near.map(q => FAC[q.fac].name))].join("、")} 当晚封道`;
+  if (on.length >= cons.crew) return `当晚已有 ${on.length} 个作业`;
+  return null;
+}
+async function explain(o, review) {
+  if (!await trace({type: "explain", order: o.id, topic: review ? "review" : "schedule"}, [review ? "读取感知层证据" : "读取排班与约束"])) return;
+  const n = plan[o.id], link = ["查看证据", () => open(o.id), true];
+  if (review) {
+    const kids = [P(o.why ? `${label(o)}需要复核：${o.why}` : `${label(o)}不需要复核，各来源结论一致，置信度 ${o.conf.toFixed(2)}。`),
+      ...scoreBars(o), P(`严重度 ${o.sev.toFixed(2)}，${LEVEL[level(o)]}；置信度 ${o.conf.toFixed(2)}。`)];
+    if (done[o.id]) kids.push(P(`复核结论：${RESULT[done[o.id].result].name}。`));
+    return bot(...kids, choices([link]));
+  }
+  if (cons.skip.includes(o.id)) return bot(P(`${label(o)}已由人工判为误报，移出排班。`), choices([link]));
+  if (waiting(o)) return bot(P(`${label(o)}还没有排入：在现有约束下，没有满足全部规则的排法。`), choices([["查看处理办法", () => settle(clone(cons), plan, [])], link]));
+  if (n === null) return bot(P(level(o) === "low" ? `${label(o)}为低风险，本周没有合适的窗口，暂不排入。` : `${label(o)}本周排不进去，已由人工确认延后。`), choices([link]));
+  const mates = ORDERS.filter(q => q !== o && plan[q.id] === n);
+  const limit = {high: "须在 48 小时内处理", mid: "须在 7 天内处理", low: "可以不排入本周，有空余窗口时补充"}[level(o)];
+  const items = [`严重度 ${o.sev.toFixed(2)}，${LEVEL[level(o)]}，${limit}`,
+    mates.length ? `同晚还有 ${mates.map(label).join("、")}，` + (mates.every(q => q.fac === o.fac) ? "为同一设施" : "两处设施不相邻") : "当晚没有其他作业",
+    `当晚降雨 ${cons.rain[n]} mm/h，未超过 ${RAIN_MAX} mm/h；预计延误 ${delay(o, n).toFixed(1)} 分钟（示意）`];
+  if (cons.relaxed.includes(o.id) && n > 1) items.push("超过 48 小时，已由人工确认");
+  const own = given && given.plan[o.id] === n ? given.records[o.id].reasons : [];
+  const groups = {};
+  DAYS.forEach((d, i) => { const w = i === n ? null : whyNot(o, i); if (w) (groups[w] = groups[w] || []).push(d); });
+  const others = Object.entries(groups).map(([w, d]) => [d.join("、"), w]);
+  const kids = [P(`${label(o)}排在${where(n)}，理由如下：`), UL(items), ...(own.length ? [P("协调模块给出的理由："), UL(own)] : [])];
+  if (others.length) kids.push(P("其他夜晚排不了的原因："), UL(others.map(([d, r]) => `${d}：${r}`)));
+  bot(...kids, choices([...(o.why ? [["为什么要复核？", `${o.id} 为什么要复核？`]] : []), link]));
+}
+async function severityAnswer(q) {
+  if (!await trace({type: "compare_severity", ...(q.sample ? {crack: q.sample[0], fan: q.sample[1]} : q.orders.length ? {orders: q.orders} : {facility: q.facs.length ? q.facs : "all"})}, ["读取同一场景的融合结果", "比较严重度，并用第二种尺度核对"])) return;
+  const go = f => ["在工单队列中查看", () => { open(ranked(f).rows[0]?.order_id || ORDERS.find(o => o.fac === f).id); $("filter").value = f; drawQueue(); }, true];
+  const say = v => { const [head, lines] = verdictText(...v); return [P(head + "。"), ...lines.map(P)]; };
+  if (q.sample) {
+    const [cl, fl] = q.sample, c = CASES.samples.crack[cl], f = CASES.samples.fan[fl], v = CASES.cases[`${cl}/${fl}`], t = PAIR_TEST[0];
+    const names = {crack: LV.crack[cl] + "裂缝", fan: fl === "normal" ? "正常风机" : LV.fan[fl] + "异响"}, of = {crack: c, fan: f};
+    const row = k => el("tr", {}, ...[names[k], of[k].probability, of[k].degree, of[k].severity].map(x => el("td", {textContent: typeof x === "number" ? x.toFixed(2) : x})));
+    const rest = say([v, of[v.more_severe], of[v.less_severe], names[v.more_severe], names[v.less_severe]]);
+    if (cl === "tiny" && fl === "strong") rest.push(P(`在 ${t.pairs.toLocaleString("en-US")} 组这类样本中，只看异常概率有 ${(t.probability_tied * 100).toFixed(0)}% 分不出高低，所以要乘上程度。`));
+    return bot(P("取两个真实测试样本比较："), el("table", {}, el("tr", {}, ...["样本", "异常概率", "程度", "严重度"].map(t => el("th", {textContent: t}))), row("crack"), row("fan")), ...rest);
+  }
+  if (q.orders.length > 1) {
+    const [x, y] = q.orders, f = byId[x].fac;
+    if (byId[y].fac !== f) return bot(P(`${x} 在${FAC[f].name}，${y} 在${FAC[byId[y].fac].name}。目前只比较同一场景内的病害。`));
+    const {rows, pairs} = ranked(f), c = pairs.find(c => [x, y].every(i => i === c.more_severe || i === c.less_severe));
+    if (!c) return bot(P("其中有工单已判为误报，不再参与比较。"));
+    const find = i => rows.find(r => r.order_id === i);
+    return bot(...say([c, find(c.more_severe), find(c.less_severe), orderName(c.more_severe), orderName(c.less_severe)]), choices([go(f)]));
+  }
+  const facs = q.facs.length ? q.facs : q.orders.length ? [byId[q.orders[0]].fac] : Object.keys(FAC);
+  if (facs.length === 1) {
+    const top = topVerdict(facs[0]);
+    return bot(P(`${space(facs[0])}的工单按严重度排序：${ranked(facs[0]).rows.map(x => `${orderName(x.order_id)} ${x.severity.toFixed(2)}`).join("，")}。`), ...(top ? say(top) : []), choices([go(facs[0])]));
+  }
+  bot(P("各场景最严重的工单："), UL(facs.map(f => { const v = topVerdict(f), x = ranked(f).rows[0];
+    return x ? `${FAC[f].name}：${orderName(x.order_id)}，严重度 ${x.severity.toFixed(2)}${v && v[0].verdict === "tentative" ? "，暂定" : ""}` : `${FAC[f].name}：没有工单`; })), choices([go(facs[0])]));
+}
+async function listReview() {
+  if (!await trace({type: "list_review"}, ["读取感知层复核标记"])) return;
+  const list = pending(), total = ORDERS.filter(o => o.why).length, groups = {};
+  if (!list.length) return bot(P(`${total} 张需要复核的工单都已处理。`));
+  list.forEach(o => (groups[o.kind] = groups[o.kind] || []).push(o));
+  const high = list.filter(o => level(o) === "high");
+  bot(P(list.length === total ? `共有 ${total} 张工单需要人工复核：` : `还有 ${list.length} 张工单待复核，已处理 ${total - list.length} 张：`),
+    el("table", {}, el("tr", {}, el("th", {textContent: "原因"}), el("th", {textContent: "工单"})),
+      ...Object.entries(groups).map(([k, v]) => el("tr", {}, el("td", {textContent: k}), el("td", {textContent: v.map(label).join("、")})))),
+    ...(high.length ? [P(`其中高风险 ${high.length} 张，建议优先核查：${high.map(o => o.id).join("、")}。`)] : []),
+    choices([["打开工单队列", () => { open(list[0].id); $("filter").value = "todo"; drawQueue(); }, true]]));
+}
+function undoAll() {
+  const before = plan, c = {...fresh(), skip: cons.skip}, p = solve(c);
+  const had = consTags().length;
+  if (had) record("清除全部约束");
+  if (violations(c, p).length) {
+    bot(P("已清除全部约束，复核结论和上传的工单保持不变。"));
+    return settle(c, before, []);
+  }
+  apply(c, p);
+  bot(P(had || diff(before, p).length ? "已清除全部约束，恢复初始排班。复核结论保持不变。" : "当前没有约束，已经是初始排班。"));
+}
+
+/* ---------- uploads ---------- */
+const TYPES = {jpg: "visual", jpeg: "visual", png: "visual", bmp: "visual", wav: "audio", csv: "vibration", txt: "impact_echo", mat: "bearing", json: "orders"};
+const MOD_OF = {impact_echo: "audio", bearing: "vibration"};       // evidence source -> modality, when they differ
+const MAX_FILE = 15 * 1024 * 1024, MAX_ORDERS = 16, TYPE_NAME = {...MODS, impact_echo: "敲击回波", bearing: "轴承振动", orders: "工单"};
+let queued = [];
+const typeOf = f => TYPES[f.name.split(".").pop().toLowerCase()];
+const readUrl = f => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(f); });
+const fileTag = (f, remove) => el("span", {className: "file"}, `${TYPE_NAME[typeOf(f)]} · ${f.name}`, ...(remove ? [remove] : []));
+function drawFiles() {
+  $("files").hidden = !queued.length;
+  $("files").replaceChildren(...queued.map(f => {
+    const x = el("button", {type: "button", textContent: "×", onclick() { queued = queued.filter(q => q !== f); drawFiles(); }});
+    x.setAttribute("aria-label", `移除 ${f.name}`);
+    return fileTag(f, x);
+  }));
+}
+function pickFiles(list) {
+  for (const f of list) {
+    if (!typeOf(f)) toast(`不支持 ${f.name}。可以上传 jpg、png、bmp、wav、csv、txt、mat 和 json。`);
+    else if (f.size > MAX_FILE) toast(`${f.name} 超过 15 MB`);
+    else if (queued.some(q => typeOf(q) === typeOf(f))) toast(`一次只能上传一个${TYPE_NAME[typeOf(f)]}文件`);
+    else queued.push(f);
+  }
+  drawFiles();
+  $("input").focus();
+}
+async function steps(title, code) {
+  const id = session, box = add(el("div", {className: "steps"}, title, el("code", {textContent: code})));
+  return Object.assign(async (t, ok = true) => {
+    await wait(350);
+    if (id !== session) return false;
+    box.append(el("div", {textContent: (ok ? "✓ " : "✗ ") + t}));
+    log.scrollTop = log.scrollHeight;
+    return true;
+  }, {box});
+}
+
+// Put orders into the queue, then solve the schedule again.
+function settle(c, before, changed) {
+  for (const o of ORDERS) if (!(o.id in plan)) plan[o.id] = null;
+  const p = solve(c, before), late = violations(c, p), list = ORDERS.filter(o => before[o.id] !== p[o.id]);
+  if (!late.length) {
+    record(`${changed.length ? changed.join("、") + " 更新后" : ""}重新排班，调整 ${list.length} 张工单`);
+    apply(c, p);
+    return bot(P(list.length ? `排班已同步更新，涉及 ${list.length} 张工单：` : "现有排班仍然满足全部规则，不需要调整。"), ...(list.length ? [changeTable(list, before, p)] : []));
+  }
+  // No schedule keeps every rule: keep the current one and let the user decide.
+  prev = null;
+  cons = c;
+  plan = Object.fromEntries(ORDERS.map(o => [o.id, c.skip.includes(o.id) ? null : before[o.id] ?? null]));
+  for (const o of ORDERS) if (plan[o.id] !== null && (rainy(c, plan[o.id]) || isBlocked(c, o, plan[o.id]))) plan[o.id] = null;
+  draw();
+  const base = cons, more = {...clone(c), crew: c.crew + 1}, q = solve(more, before), extra = !violations(more, q).length;
+  const use = (text, c2, p2, note) => () => {
+    add(el("div", {className: "msg me", textContent: text}));
+    if (cons !== base) return bot(P("排班在此期间已经改过，请重新选择。"));
+    const moved = ORDERS.filter(o => before[o.id] !== p2[o.id]);
+    record(`${text}。调整 ${moved.length} 张工单`);
+    apply(c2, p2);
+    bot(P(`已更新排班，涉及 ${moved.length} 张工单。${note}`), changeTable(moved, before, p2));
+  };
+  const relaxed = {...clone(c), relaxed: [...new Set([...c.relaxed, ...late.map(o => o.id)])]};
+  bot(P("现在没有满足全部规则的排法。按原来的人手，最好的结果是："),
+    UL(late.map(o => p[o.id] === null ? `${label(o)}：本周排不进去` : `${label(o)}：只能排到${where(p[o.id])}，超过 48 小时`)),
+    P("排班暂未改动，请决定："), choices([
+      ...(extra ? [[`每晚增加到 ${more.crew} 个作业`, use(`每晚增加到 ${more.crew} 个作业`, more, q, "全部高风险工单都在 48 小时内。")]] : []),
+      ["接受延后", use("接受延后", relaxed, p, `${late.map(o => o.id).join("、")} 已标记为经人工确认的例外。`)]]));
+}
+function commitOrders(list) {
+  const before = {...plan}, c = clone(cons), ids = list.map(o => o.id);
+  for (const o of list) { setOrder(o); delete done[o.id]; }
+  ORDERS.sort((a, b) => a.id < b.id ? -1 : 1);
+  c.skip = c.skip.filter(i => !ids.includes(i));
+  c.relaxed = c.relaxed.filter(i => !ids.includes(i));
+  drawPick();
+  settle(c, before, ids);
+}
+const room = added => {
+  const n = ORDERS.length + added;
+  if (n <= MAX_ORDERS) return true;
+  bot(P(`页面内置排班最多支持 ${MAX_ORDERS} 张工单，加入后会有 ${n} 张。可以点“重新开始”清空上传的内容。`));
+  return false;
+};
+
+/* work orders in the interface format: read in the page, no service needed */
+function checkOrders(data) {
+  const list = Array.isArray(data) ? data : [data], errors = [], seen = new Set(), unit = x => typeof x === "number" && x >= 0 && x <= 1;
+  if (!list.length) errors.push("文件里没有工单");
+  list.forEach((r, i) => {
+    const bad = t => errors.push(`${typeof r?.order_id === "string" ? r.order_id : `第 ${i + 1} 条`}：${t}`);
+    if (!r || typeof r !== "object" || !/^W\d{3}$/.test(r.order_id)) return bad("order_id 应为 W 加三位数字");
+    if (seen.has(r.order_id)) bad("编号重复");
+    seen.add(r.order_id);
+    if (!Object.hasOwn(FAC, r.facility_id)) bad(`facility_id 应为 ${Object.keys(FAC).join("、")}`);
+    if (!Object.hasOwn(DEFECT, r.defect_type)) bad(`defect_type 应为 ${Object.keys(DEFECT).join("、")}`);
+    if (!unit(r.severity) || !unit(r.confidence)) bad("severity 和 confidence 应在 0 到 1 之间");
+    if (typeof r.need_review !== "boolean") bad("need_review 应为 true 或 false");
+    const ev = r.evidence, have = ev && typeof ev === "object" ? Object.keys(MODS).filter(m => ev[m]) : [];
+    if (!have.length) return bad("evidence 至少需要一类来源");
+    if (have.some(m => !unit(ev[m].score) || typeof ev[m].note !== "string")) return bad("每类来源需要 score 和 note");
+    const claim = ["visual", "audio"].some(m => ev[m] && ev[m].score >= .5);
+    if (!r.need_review && (r.confidence < .6 || have.length === 1 || (claim && r.severity < .5))) bad("按复核规则，need_review 应为 true");
+  });
+  return [list, errors];
+}
+const plain = r => JSON.stringify([r.order_id, r.facility_id, r.defect_type, r.severity, r.confidence, r.need_review,
+  Object.keys(MODS).map(m => r.evidence[m] ? [r.evidence[m].score, r.evidence[m].note] : null)]);
+async function importOrders(file) {
+  const step = await steps("读取工单文件", file.name);
+  let list, errors;
+  try { [list, errors] = checkOrders(JSON.parse((await file.text()).replace(/^\uFEFF/, ""))); } catch { errors = ["文件不是有效的 JSON"]; }
+  if (!await step(errors.length ? "格式校验未通过" : `格式校验通过，共 ${list.length} 张工单`, !errors.length)) return;
+  if (errors.length) return bot(P("这个文件没有导入，请修改后再上传："), UL(errors.slice(0, 6).concat(errors.length > 6 ? [`另有 ${errors.length - 6} 处问题`] : [])));
+  const fresh = list.filter(r => !byId[r.order_id] || plain(byId[r.order_id].raw) !== plain(r));
+  if (!fresh.length) return bot(P("文件里的工单和当前完全一致，排班不变。"));
+  if (!room(fresh.filter(r => !byId[r.order_id]).length)) return;
+  const orders = fresh.map(r => {
+    const old = byId[r.order_id], img = {};
+    for (const m in MODS) if (old && old.ev[m] && r.evidence[m] && old.ev[m].score === r.evidence[m].score && old.ev[m].note === r.evidence[m].note) img[m] = media(old, m);
+    if (img.audio) img.wav = sound(old);
+    return makeOrder({...r, evidence: Object.fromEntries(Object.keys(MODS).map(m => [m, r.evidence[m] || null]))}, {imported: true, media: img,
+      kind: "感知层标记复核", why: "导入的工单标记为需要复核，文件中没有写明原因。",
+      summary: bare(r)});
+  });
+  const added = orders.filter(o => !byId[o.id]), updated = orders.filter(o => byId[o.id]);
+  bot(P(`已导入 ${orders.length} 张工单：新增 ${added.length} 张，更新 ${updated.length} 张。`),
+    UL(orders.slice(0, 8).map(o => `${label(o)}，严重度 ${o.sev.toFixed(2)}，${LEVEL[level(o)]}`).concat(orders.length > 8 ? [`另有 ${orders.length - 8} 张`] : [])));
+  commitOrders(orders);
+}
+
+/* photos, recordings and vibration tables: scored by python -m perception.serve */
+async function health() {
+  let s = "down";
+  try { s = (await getJson("/api/health")).models ? "ready" : "none"; } catch { /* the service was closed */ }
+  $("service").textContent = {ready: OFFLINE ? "网页演示：样本识别结果已内置" : "识别模型已就绪", none: "识别模型未载入", down: "服务未连接"}[s];
+  $("service").className = "chip " + {ready: "ok", none: "none", down: "todo"}[s];
+  return s;
+}
+function reviewKind(x) {
+  const t = x.reasons.join("；");
+  return /无法确认|无渗水/.test(t) ? "病害超出识别范围" : x.conflict >= .3 && /置信度低于/.test(t) ? "证据互相矛盾" : /单一来源/.test(t) ? "只有一个来源"
+    : /置信度低于/.test(t) ? "置信度不足" : "程度需要核查";
+}
+async function perceive(files, to) {
+  const kinds = files.map(typeOf), names = files.map(f => f.name).join("、");
+  const again = more => () => run(() => perceive(files, {...to, ...more}));
+  const service = await health();
+  if (service === "down") return bot(P("本机服务没有响应，请检查服务窗口是否还开着，然后刷新页面。"));
+  if (service === "none") return bot(P("这台电脑没有载入识别模型，暂时不能识别照片、录音和振动数据。"),
+    P("请按 perception/README.md 配置环境并准备模型权重，再重新启动服务。工单 JSON 不需要模型，可以直接上传。"));
+  const fanKinds = kinds.filter(k => k === "audio" || k === "bearing"), hasFan = fanKinds.length > 0;
+  if (!to.order && !to.fac) {
+    if (hasFan) to = {...to, fac: "T1"};                           // the fan models only apply to the tunnel
+    else if (kinds.includes("visual")) return bot(P(`${names} 属于哪处设施？将为它新建工单。`),
+      choices(Object.keys(FAC).filter(f => f !== "T1" || !kinds.includes("vibration")).map(f => [FAC[f].name, again({fac: f})])),
+      P("如果要补充到已有工单，请上传时写上编号，例如“W006”。"));
+  }
+  if (!to.order && !hasFan && !kinds.includes("visual")) {
+    const bridge = kinds.includes("vibration");
+    const at = ORDERS.filter(o => (bridge ? o.fac !== "T1" : !isFan(o.raw)) && !o.imported && (!to.fac || o.fac === to.fac));
+    return bot(P(`${bridge ? "振动数据反映整座桥的状态，需要补充到一张桥梁工单。" : "敲击回波用来核实混凝土内部，需要补充到一张已有的工单。"}选择哪一张？`), choices(at.map(o => [`${o.id} ${FAC[o.fac].name}`, again({order: o.id})])));
+  }
+  if (kinds.includes("audio") && !to.fan) {
+    const m = files[kinds.indexOf("audio")].name.match(/id_?(\d\d)/i);
+    if (m && ["00", "02", "04", "06"].includes(m[1])) to = {...to, fan: m[1]};
+    else return bot(P("这段录音来自哪台风机？模型要和同一台风机的正常声音比较。"), choices(["00", "02", "04", "06"].map(i => [`风机 ${i}`, again({fan: i})])));
+  }
+  if (!to.order && !room(hasFan && fanKinds.length < kinds.length ? 2 : 1)) return;
+
+  const id = session, target = to.order && byId[to.order];
+  const step = await steps("读取上传文件", JSON.stringify({type: "perceive", files: files.map(f => f.name), ...(to.order ? {order: to.order} : {facility: to.fac}), ...(to.fan ? {fan: to.fan} : {})}));
+  await step(`识别文件类型：${kinds.map(k => TYPE_NAME[k]).join("、")}`);
+  let urls, reply;
+  try {
+    urls = await Promise.all(files.map(readUrl));
+    const r = await fetch("/api/perceive", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({
+      files: files.map((f, i) => ({name: f.name, data: urls[i].slice(urls[i].indexOf(",") + 1)})), facility: to.fac || null, fan: to.fan || null,
+      next_id: Math.max(...ORDERS.map(o => +o.id.slice(1))) + 1,
+      order: target ? {order_id: target.id, facility_id: target.fac, defect_type: target.raw.defect_type, state: target.state, imported: target.imported} : null})});
+    reply = await r.json();
+  } catch { reply = {error: "本机服务没有响应，请检查服务窗口是否还开着。"}; }
+  if (id !== session) return;
+  if (reply.error) { await step("没有得到识别结果", false); return id === session && bot(P(reply.error)); }
+  if (!await step(OFFLINE ? "读取模型对该样本的识别结果和证据图" : "运行识别模型，得到评分和证据图") || !await step(OFFLINE ? "读取对应的融合结果：严重度和置信度" : "按融合规则计算严重度和置信度")) return;
+
+  const keep = [];
+  for (const x of reply.orders) {
+    const r = x.record, old = byId[r.order_id], img = old ? Object.fromEntries(Object.keys(MODS).map(m => [m, media(old, m)])) : {};
+    if (old) img.wav = sound(old);
+    Object.assign(img, x.figures);
+    if (x.figures.audio && kinds.includes("audio")) img.wav = urls[kinds.indexOf("audio")];
+    const o = makeOrder(r, {summary: x.summary, state: x.state, media: img, kind: reviewKind(x), why: x.reasons.join("；") + "。"});
+    const create = x.updated || x.abnormal, main = Object.keys(x.figures)[0];
+    const s = x.summary, has = Object.keys(MODS).filter(m => o.ev[m]), namesOf = list => list.map(m => srcName(r, m)).join("、");
+    bot(P(x.updated ? `已把${namesOf(Object.keys(x.figures))}证据${x.replaced.length ? "换到" : "补充到"}${gap(label(o))}，严重度从 ${old.sev.toFixed(2)} 变为 ${o.sev.toFixed(2)}。`
+        : create ? `已新建 ${label(o)}，${has.length > 1 ? `融合了${namesOf(has)}${has.length === 3 ? "三" : "两"}类来源` : `目前只有${srcName(r, has[0])}一类来源`}。` : `${space(o.fac)}的${namesOf(has)}没有发现异常，不新建工单，排班不变。`),
+      el("button", {type: "button", className: "shot", title: "点击放大", onclick: () => zoom(img[main], o.ev[main].note)}, el("img", {src: img[main], alt: o.ev[main].note, onload() { log.scrollTop = log.scrollHeight; }})),
+      ...scoreBars(o), ...has.filter(m => x.figures[m]).map(m => P(`${srcName(r, m)}：${o.ev[m].note}`)),
+      ...(create ? [P(`严重度 ${o.sev.toFixed(2)}（异常概率 ${s.probability.toFixed(2)} × 程度 ${s.degree.toFixed(2)}），${LEVEL[level(o)]}；置信度 ${o.conf.toFixed(2)}。` + (o.why ? `需要复核：${o.why}` : "不需要复核。"))] : []),
+      ...x.warnings.map(P), ...(create ? [choices([["查看工单", () => open(o.id), true]])] : []));
+    if (create) keep.push(o);
+  }
+  if (!keep.length) return record(`上传 ${names}，未发现异常`);
+  record(`上传 ${names}，${keep.map(o => (byId[o.id] ? "更新 " : "新建 ") + o.id).join("，")}`);
+  if (keep.length === 2) {
+    keep.forEach(setOrder);
+    const [a, b] = keep.map(o => o.summary), c = compare(a, b), of = i => i === a.order_id ? a : b;
+    const [head, lines] = verdictText(c, of(c.more_severe), of(c.less_severe), orderName(c.more_severe), orderName(c.less_severe));
+    bot(P(head + "。"), ...lines.map(P));
+  }
+  commitOrders(keep);
+}
+// Run a follow-up started by a button, with the same lock as a typed command
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  const id = session;
+  try { await fn(); } finally { if (id === session) busy = false; }
+}
+function upload(files, text) {
+  return run(async () => {
+    const id = session, photo = files.find(f => typeOf(f) === "visual"), box = el("div", {className: "msg me"}, text, el("div", {}, ...files.map(f => fileTag(f))));
+    add(box);
+    if (photo) {
+      const img = el("img", {src: await readUrl(photo), alt: photo.name});
+      box.append(img);
+      await img.decode().catch(() => img.remove());
+      log.scrollTop = log.scrollHeight;
+    }
+    if (id !== session) return;
+    const q = parse(text), table = files.find(f => typeOf(f) === "orders"), rest = files.filter(f => f !== table);
+    const bad = q.orders.filter(i => !byId[i]);
+    if (bad.length) return bot(P(`没有找到工单 ${bad.join("、")}，文件没有处理。`));
+    if (q.orders.length > 1) return bot(P("一次只能补充一张工单，请只写一个编号。"));
+    if (q.facs.length > 1) return bot(P("一次只能处理一处设施，请分开上传。"));
+    if (table) await importOrders(table);
+    if (rest.length && id === session) {
+      const fan = text.match(/风机\s*(0[0246])(?!\d)/);
+      await perceive(rest, {order: q.orders[0], fac: q.facs[0], fan: fan && fan[1]});
+    }
+  });
+}
+function drawPick() {
+  const v = $("pick").value;
+  $("pick").replaceChildren(...ORDERS.map(o => el("option", {value: o.id, textContent: label(o)})));
+  $("pick").value = byId[v] ? v : ORDERS[0].id;
+}
+
+// typed: written by the user. Buttons send fixed sentences, which the keyword rules always understand.
+async function send(text, typed) {
+  text = text.trim();
+  if (!text || busy) return;
+  busy = true;
+  const id = session;
+  add(el("div", {className: "msg me", textContent: text}));
+  try { await (typed && model.ready ? ask(text) : handle(text)); } finally { if (id === session) busy = false; }
+}
+/* ---------- plan.json from the coordination module ---------- */
+let given = null, noPlan = "";                                     // given: {plan, records} when plan.json passes every check
+function readPlan() {
+  given = null;
+  if (GIVEN === null) return ["plan.json 尚未提供"];
+  if (!Array.isArray(GIVEN) || !GIVEN.length) return ["plan.json 无法读取"];
+  const time = GIVEN.map(r => [new Date(r?.start), new Date(r?.end)]);
+  if (GIVEN.some((r, i) => !r || !byId[r.order_id] || time[i].some(t => isNaN(t)) || !Array.isArray(r.reasons)) ||
+      new Set(GIVEN.map(r => r.order_id)).size !== GIVEN.length) return ["plan.json 的工单号、时间或理由不符合约定"];
+  const first = midnight(new Date(Math.min(...time.map(t => t[0]))));
+  if (first <= today()) return [`plan.json 从 ${iso(first)} 开始，已经过期`];
+  if (time.some(([s, e]) => e <= s || iso(s) !== iso(e) || e.getHours() * 60 + e.getMinutes() > 300)) return ["plan.json 有作业不在 00:00–05:00 窗口内"];
+  if (time.some(([s]) => daysBetween(first, s) > 6)) return ["plan.json 超出 7 天"];
+  setStart(plus(first, -1));
+  const p = Object.fromEntries(ORDERS.map(o => [o.id, null])), c = {...fresh(), rain: Array(7).fill(0)};
+  GIVEN.forEach((r, i) => { p[r.order_id] = daysBetween(first, time[i][0]); });
+  const late = violations(c, p);
+  if (late.length) return [`plan.json 中 ${late.map(o => o.id).join("、")} 没有按期限排入`];
+  if (!verify(c, p)) return ["plan.json 有夜晚超过作业数上限，或相邻设施同夜封道"];
+  given = {plan: p, records: Object.fromEntries(GIVEN.map(r => [r.order_id, r]))};
+  return [];
+}
+function exportPlan() {
+  const out = ORDERS.map(o => [o, planRecord(o)]), left = out.filter(([, r]) => !r).map(([o]) => o.id);
+  const a = el("a", {href: URL.createObjectURL(new Blob([JSON.stringify(out.map(([, r]) => r).filter(Boolean), null, 2) + "\n"], {type: "application/json"})), download: "plan.json"});
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  toast(left.length ? `已导出 plan.json。${left.join("、")} 没有排入，不在文件中。` : "已导出 plan.json");
+}
+
+/* ---------- saved session: kept by the service in runtime/session.json ---------- */
+// A session belongs to one version of the shared files.
+const BASE = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([RAW, FACILITIES, GIVEN]))))]
+  .map(x => x.toString(16).padStart(2, "0")).join("");
+let ready = false, saveTimer, saving = Promise.resolve();
+const published = o => RAW.includes(o.raw);
+const touched = () => Object.keys(done).length > 0 || Object.keys(notes).length > 0 || consTags().length > 0 || cons.skip.length > 0 || ORDERS.some(o => !published(o));
+function save() {
+  if (!ready) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const body = JSON.stringify({session: {base: BASE, start: iso(START), rain: RAIN, orders: ORDERS.filter(o => !published(o)), cons, plan, done, history, notes}});
+    saving = saving.then(() => fetch("/api/session", {method: "POST", headers: {"Content-Type": "application/json"}, body}))
+      .then(r => { if (!r.ok) throw new Error(r.status); }).catch(() => toast(OFFLINE ? "刚才的改动没有保存，刷新后会丢失。" : "刚才的改动没有保存，请检查服务窗口。"));
+  }, 300);
+}
+function begin() {
+  session++;
+  busy = false;
+  notes = {};
+  resetOrders();
+  setStart(today());
+  queued = [];
+  drawFiles();
+  prev = null;
+  done = {};
+  history = [];
+  mod = null;
+  $("filter").value = "all";
+  $("toast").hidden = true;
+  log.replaceChildren();
+  noPlan = readPlan().join("；");
+  if (!given) setStart(today());
+  RAIN.splice(0, 7, ...(given ? Array(7).fill(0) : [0, 0.4, 0, 3.2, 0, 0, 0.8]));
+  cons = fresh();
+  plan = given ? {...given.plan} : Object.fromEntries(ORDERS.map(o => [o.id, null]));
+}
+function finish() {
+  cur = (pending()[0] || ORDERS[0]).id;
+  drawPick();
+  $("pick").value = cur;
+  show("chat");
+  ready = true;
+}
+function start() {
+  begin();
+  record(`读取 ${ORDERS.length} 张工单，${given ? "采用协调模块的 plan.json" : "生成初始排班"}`);
+  finish();
+  const p = given ? plan : solve(cons), fits = !violations(cons, p).length;
+  bot(P(`已读取 ${ORDERS.length} 张工单，${given ? "并采用协调模块提供的排班" : fits ? "并生成未来 7 天的排班" : "正在安排未来 7 天的排班"}。你可以增加约束、询问某张工单、比较同一场景的严重程度，也可以上传照片、录音、敲击回波、振动数据或工单文件，排班会同步更新。`));
+  if (fits) { plan = p; draw(); } else settle(cons, plan, []);
+}
+function restore(s) {
+  begin();
+  setStart(new Date(s.start + "T00:00"));
+  if (START < today()) given = null;
+  s.orders.forEach(setOrder);
+  ORDERS.sort((a, b) => a.id < b.id ? -1 : 1);
+  RAIN.splice(0, 7, ...s.rain);
+  ({cons, plan, done, history, notes = {}} = s);
+  ORDERS.forEach(noteCheck);
+  finish();
+  draw();
+  bot(P(`已恢复上次的内容：${ORDERS.length} 张工单，已复核 ${Object.keys(done).length} 张，约束 ${consTags().length} 条。`));
+  if (START >= today()) return;
+  bot(P(`这份排班从 ${s.start} 开始，今天是 ${iso(today())}。更新后会清除按星期设置的约束，工单和复核结论保留。`), choices([["从今天重新排班", () => {
+    setStart(today());
+    const c = {...fresh(), skip: cons.skip};
+    plan = Object.fromEntries(ORDERS.map(o => [o.id, null]));
+    settle(c, plan, []);
+  }]]));
+}
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if (busy) return;
+  const files = queued, text = $("input").value;
+  if (!files.length && !text.trim()) return;
+  $("input").value = "";
+  queued = [];
+  drawFiles();
+  files.length ? upload(files, text.trim()) : send(text, true);
+};
+$("input").onkeydown = e => { if (e.key === "Enter" && e.isComposing) e.preventDefault(); };
+$("attach").onclick = () => $("picker").click();
+$("picker").onchange = () => { pickFiles([...$("picker").files]); $("picker").value = ""; };
+for (const t of ["dragover", "dragleave", "drop"]) document.addEventListener(t, e => {
+  if (!e.dataTransfer || !e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault();                                              // never navigate away to a dropped file
+  const over = !!e.target.closest?.("#chat");
+  $("chat").classList.toggle("drop", t === "dragover" && over);
+  if (t === "drop" && over) pickFiles([...e.dataTransfer.files]);
+});
+$("llmkind").append(...SERVICES.map(([t], i) => el("option", {value: i, textContent: t})));
+$("llmkind").onchange = () => { pickService(); say(""); };
+$("llmurl").oninput = keyHint;
+$("llm").onclick = openModel;
+$("llmclose").onclick = () => $("llmbox").close();
+$("llmbox").onclose = () => { $("llmkey").value = ""; };
+$("llmlist").onclick = async () => {
+  const r = await modelRequest("/api/llm/models", settings(), "正在获取模型列表…");
+  if (!r) return;
+  $("llmmodels").replaceChildren(...r.models.map(m => el("option", {value: m})));
+  say(r.models.length ? `可用的模型：${r.models.slice(0, 12).join("、")}${r.models.length > 12 ? ` 等 ${r.models.length} 个` : ""}` : "服务没有提供模型列表，请直接填写模型名称。");
+};
+$("llmform").onsubmit = async e => {
+  e.preventDefault();
+  const r = await modelRequest("/api/llm", settings(), "正在发送一条测试消息…");
+  if (!r) return;
+  model = r;
+  drawModel();
+  $("llmkey").value = "";
+  $("llmremove").hidden = false;
+  keyHint();
+  say(`测试通过，已接入 ${model.model}。`, "good");
+};
+$("llmremove").onclick = async () => {
+  const r = await modelRequest("/api/llm", {remove: true}, "正在移除…");
+  if (!r) return;
+  model = r;
+  drawModel();
+  pickService();
+  $("llmremove").hidden = true;
+  say("已移除接口设置和密钥，改用关键词规则。", "good");
+};
+$("reset").onclick = () => {
+  if (!touched()) return start();
+  show("chat");
+  bot(P("重新开始会清除上传的工单、约束和复核结论，无法恢复。"), choices([["确认清除", start, true], ["取消", () => bot(P("好的，保持现在的内容。"))]]));
+};
+$("export").onclick = exportPlan;
+$("tabs").onclick = e => { const t = e.target.closest("[data-page]"); if (t) show(t.dataset.page); };
+$("filter").append(...Object.entries(FILTER).map(([k, [t]]) => el("option", {value: k, textContent: t})));
+$("filter").onchange = pickFirst;
+$("view").onclick = e => { if (e.target.dataset.view) setView(e.target.dataset.view); };
+setView("grid");
+$("pick").onchange = drawApi;
+$("zclose").onclick = () => $("zoom").close();
+$("zoom").onclick = e => { if (e.target === $("zoom")) $("zoom").close(); };
+function drawQuick() {
+  const o = ORDERS.find(o => level(o) === "high" && plan[o.id] !== null), r = pending()[0];
+  if (model.ready) return $("quick").replaceChildren(...["查上海天气，按预报重排", "每晚只能做 1 个作业，先保哪些？", "查文献：敲击回波能发现脱空吗？", `起草${DAYS[0]}晚的作业通知`]
+    .map(t => el("button", {type: "button", textContent: t, onclick: () => send(t, true)})));
+  $("quick").replaceChildren(...[o && `${DAYS[plan[o.id]]}晚上${space(o.fac)}不能封道，请重新排班`, "隧道 1 哪个更严重？",
+    r && `${r.id} 为什么要复核？`, "列出全部需复核项", `${DAYS[0]}晚上有大雨`].filter(Boolean).map(t => el("button", {type: "button", textContent: t, onclick: () => send(t)})));
+}
+health();
+loadModel();
+if (SAVED && SAVED.base === BASE) restore(SAVED);
+else {
+  start();
+  if (SAVED && (SAVED.orders.length || SAVED.cons.blocks.length || Object.keys(SAVED.done).length)) bot(P("共享数据已更新，上次的约束、复核结论和上传的工单不再适用，已重新开始。"));
+}
+</script>
 </body>
 </html>

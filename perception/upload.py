@@ -45,7 +45,7 @@ from perception.paths import PROCESSED_DIR
 from perception.vibration.bearing import describe as describe_bearing
 from perception.vibration.score import hourly_change, window_evidence
 from perception.vibration.temperature import TemperatureModel, deviation_index, frost_flag, smoothed_temperature
-from perception.visual.score import describe as describe_crack
+from perception.visual.common import describe as describe_crack
 
 KINDS = {".jpg": "visual", ".jpeg": "visual", ".png": "visual", ".bmp": "visual", ".wav": "audio", ".csv": "vibration",
          ".txt": "impact_echo", ".mat": "bearing"}  # file type -> evidence source

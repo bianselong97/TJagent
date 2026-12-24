@@ -33,7 +33,7 @@ class ServeTest(unittest.TestCase):
         return self.ask("POST", path, json.dumps(data), Content_Type="application/json", **headers)
 
     def test_page_and_shared_files(self):
-        for path in ("/", "/app.js", "/style.css", "/cases.json", "/shared/work_orders.json", "/shared/facilities.json",
+        for path in ("/", "/index.html", "/shared/work_orders.json", "/shared/facilities.json",
                      "/shared/evidence/index.html"):
             self.assertEqual(self.ask("GET", path)[0], 200, path)
         for order in json.loads((SHARED_DIR / "work_orders.json").read_text(encoding="utf-8")):

@@ -15,7 +15,7 @@ from perception import llm
 from perception.serve import HOST, UI_DIR, Server
 
 KEY = "sk-test-0123456789"
-GOOD = {"actions": [], "reply": "可以。", "unhandled": ""}
+GOOD = {"tools": [], "actions": [], "reply": "可以。", "unhandled": ""}
 
 
 class FakeService(BaseHTTPRequestHandler):
@@ -104,7 +104,8 @@ class LLMTest(unittest.TestCase):
         for url in ("", "api.example.com", "ftp://example.com", "https://user:pw@example.com", "https://example.com/?a=1", "http://example.com/v1", "https://example.com:x"):
             with self.assertRaises(llm.LLMError, msg=url):
                 llm.check_settings({**self.settings, "base_url": url}, None)
-        self.assertEqual(llm.check_settings({**self.settings, "base_url": "https://example.com/v1/"}, None)["base_url"], "https://example.com/v1")
+        for url in ("https://example.com/v1/", "https://example.com/v1/chat/completions"):
+            self.assertEqual(llm.check_settings({**self.settings, "base_url": url}, None)["base_url"], "https://example.com/v1")
 
     def test_redirect_is_not_followed(self):
         self.fake.answer = lambda h, body: h.reply(302, b"", Location=self.settings["base_url"] + "/elsewhere")
@@ -113,7 +114,7 @@ class LLMTest(unittest.TestCase):
 
     def test_chat(self):
         self.ask("POST", "/api/llm", self.settings)
-        want = {"actions": [{"type": "list_review"}], "reply": "", "unhandled": "x"}
+        want = {"tools": [], "actions": [{"type": "list_review"}], "reply": "", "unhandled": "x"}
         for text in (json.dumps(want), "```json\n" + json.dumps(want) + "\n```", "<think>{不是答案}</think>" + json.dumps(want)):
             self.fake.answer = says(text)
             status, body = self.ask("POST", "/api/chat", {"text": "列出待复核", "context": {"today": "2026-12-24"}})
@@ -121,11 +122,33 @@ class LLMTest(unittest.TestCase):
         sent = self.fake.seen[-1][2]
         self.assertEqual(sent["model"], "model-a")
         self.assertIn("2026-12-24", sent["messages"][1]["content"])
+        self.assertNotIn("工具结果", sent["messages"][1]["content"])
+
+    def test_tools_and_their_results(self):
+        """The model asks for a tool; the next request carries the result."""
+        self.ask("POST", "/api/llm", self.settings)
+        tool = {"name": "get_weather", "city": "上海"}
+        self.fake.answer = says(json.dumps({"tools": [tool]}))       # the other fields may be left out
+        body = json.loads(self.ask("POST", "/api/chat", {"text": "查天气", "context": {}})[1])
+        self.assertEqual(body, {**GOOD, "tools": [tool], "reply": ""})
+        self.fake.answer = says(json.dumps(GOOD))
+        self.assertEqual(self.ask("POST", "/api/chat", {"text": "查天气", "context": {}, "results": [{"tool": tool, "result": {"night": "周日", "max_rain_mm_h": 3.7}}]})[0], 200)
+        self.assertIn("3.7", self.fake.seen[-1][2]["messages"][1]["content"])
+        self.assertEqual(self.ask("POST", "/api/chat", {"text": "查天气", "context": {}, "results": "x"})[0], 400)
+
+    def test_schema_is_strict(self):
+        """Structured outputs need every object closed and every field required."""
+        def walk(node):
+            if node.get("type") == "object":
+                self.assertEqual((node["additionalProperties"], node["required"]), (False, list(node["properties"])))
+            for child in [*node.get("properties", {}).values(), *([node["items"]] if "items" in node else [])]:
+                walk(child)
+        walk(llm.SCHEMA)
 
     def test_bad_replies(self):
         self.ask("POST", "/api/llm", self.settings)
         chat = {"text": "你好", "context": {}}
-        for answer, message in ((says("你好"), "约定格式"), (says('{"actions": 1}'), "约定格式"), (says("{", "length"), "截断"),
+        for answer, message in ((says("你好"), "约定格式"), (says('{"actions": 1}'), "约定格式"), (says('{"tools": ["x"]}'), "约定格式"), (says('{"x": 1}'), "约定格式"), (says("{", "length"), "截断"),
                                 (lambda h, b: h.reply(200, {"x": 1}), "约定"), (lambda h, b: h.reply(200, b"<html>"), "不是 JSON"),
                                 (lambda h, b: h.reply(429, {}), "额度"), (lambda h, b: h.reply(500, b"oops"), "稍后再试")):
             self.fake.answer = answer

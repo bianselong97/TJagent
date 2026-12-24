@@ -32,8 +32,9 @@ from sklearn.metrics import (average_precision_score, balanced_accuracy_score, c
 from torch.utils.data import DataLoader
 
 from perception.paths import CHECKPOINT_DIR, DATA_DIR, PROCESSED_DIR
+from perception.visual.common import describe
 from perception.visual.dark import dark_fraction
-from perception.visual.dataset import SURFACE_CN, SDNETDataset, eval_transform, load_index
+from perception.visual.dataset import SDNETDataset, eval_transform, load_index
 from perception.visual.model import META_PATH, WEIGHTS_PATH, load_checkpoint, predict_logits
 
 VIS_DIR = PROCESSED_DIR / "visual"
@@ -65,14 +66,6 @@ def classification_metrics(probs: np.ndarray, labels: np.ndarray, threshold: flo
         "pr_auc": round(float(average_precision_score(labels, probs)), 4),
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
     }
-
-
-def describe(prob: float, threshold: float, surface: str) -> str:
-    where = SURFACE_CN[surface]
-    if prob >= threshold:
-        level = "明显" if prob >= 0.8 else "疑似"
-        return f"{where}图像检出{level}裂缝（裂缝概率 {prob:.2f}）"
-    return f"{where}图像未检出裂缝（裂缝概率 {prob:.2f}）"
 
 
 def main() -> None:

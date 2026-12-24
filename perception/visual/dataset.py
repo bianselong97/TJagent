@@ -8,18 +8,11 @@ pretrained backbone.
 
 import pandas as pd
 import torch
-from PIL import Image
 from torch.utils.data import Dataset
 from torchvision import transforms
 
-from perception.paths import SDNET_INDEX, SDNET_RAW
-
-IMAGE_ROOT = SDNET_RAW / "SDNET2018"
-IMAGE_SIZE = 224
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
-
-SURFACE_CN = {"deck": "桥面", "wall": "墙体", "pavement": "路面"}
+from perception.paths import SDNET_INDEX
+from perception.visual.common import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD, load_image
 
 
 def train_transform() -> transforms.Compose:
@@ -46,11 +39,6 @@ def load_index(split: str | None = None) -> pd.DataFrame:
     if split is not None:
         df = df[df["split"] == split].reset_index(drop=True)
     return df
-
-
-def load_image(rel_path: str) -> Image.Image:
-    with Image.open(IMAGE_ROOT / rel_path) as img:
-        return img.convert("RGB")
 
 
 class SDNETDataset(Dataset):

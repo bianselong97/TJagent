@@ -6,7 +6,7 @@ Usage (from the repository root):
     python -m perception.serve --no-models           # everything except scoring uploads
     python -m perception.serve --page page.html      # serve another single-file page
 
-    GET  /               the front end (index.html, app.js, style.css, cases.json)
+    GET  /               the front end, one file: src/ui/web/index.html
     GET  /shared/...     files below shared/: work orders, facilities, plan, evidence
     GET  /api/health     {"service": "perception", "models": true or false}
     GET  /api/session    {"session": ...}, the state saved by the page, or null
@@ -16,7 +16,7 @@ Usage (from the repository root):
     GET  /api/llm        {"ready", "kind", "base_url", "model", "has_key"}, never the key
     POST /api/llm        {"kind", "base_url", "model", "key"}, tested before it is saved; {"remove": true} deletes it
     POST /api/llm/models the same settings -> {"models": [...]}
-    POST /api/chat       {"text", "context"} -> {"actions", "reply", "unhandled"}, see perception/llm.py
+    POST /api/chat       {"text", "context", "results"} -> {"tools", "actions", "reply", "unhandled"}, see perception/llm.py
 
 The server listens on the loopback address only and answers only requests from its own
 page. shared/ is never written. The page saves its state, including uploaded recordings
@@ -99,14 +99,14 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def find(self, path: str) -> Path | None:
-        """The file behind a url. Only files of the front end and of shared/ are served."""
+        """The file behind a url. Only the page and files of shared/ are served."""
         if path in ("/", "/index.html"):
             return self.server.page
-        root, name = (SHARED_DIR, path.removeprefix("/shared/")) if path.startswith("/shared/") else (UI_DIR, path[1:])
-        if set(name) & set('\\:\0'):
+        name = path.removeprefix("/shared/")
+        if name == path or set(name) & set('\\:\0'):
             return None
-        file = (root / name).resolve()
-        return file if file.is_relative_to(root.resolve()) and file.suffix in TYPES and file.is_file() else None
+        file = (SHARED_DIR / name).resolve()
+        return file if file.is_relative_to(SHARED_DIR.resolve()) and file.suffix in TYPES and file.is_file() else None
 
     def file(self, path: Path) -> None:
         """Send a file, or the requested part of it, which audio players need for seeking."""
@@ -149,12 +149,12 @@ class Handler(BaseHTTPRequestHandler):
         server = self.server
         try:
             if self.path == "/api/chat":
-                text, context = request.get("text"), request.get("context")
-                if not isinstance(text, str) or not text.strip() or not isinstance(context, dict):
+                text, context, results = request.get("text"), request.get("context"), request.get("results", [])
+                if not isinstance(text, str) or not text.strip() or not isinstance(context, dict) or not isinstance(results, list):
                     return self.json(400, {"error": "请求格式不正确。"})
                 if not server.llm:
                     return self.json(503, {"error": "还没有接入大模型。"})
-                return self.json(200, llm.chat(server.llm, text, context))
+                return self.json(200, llm.chat(server.llm, text, context, results))
             if self.path == "/api/llm" and request.get("remove") is True:
                 server.llm_file.unlink(missing_ok=True)
                 server.llm = None

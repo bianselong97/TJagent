@@ -7,7 +7,7 @@ grey image. Shadows and joints also respond, and the share is not a crack width.
 import numpy as np
 from scipy import ndimage
 
-from perception.visual.dataset import load_image
+from perception.visual.common import load_image
 
 
 def dark_regions(image) -> np.ndarray:
