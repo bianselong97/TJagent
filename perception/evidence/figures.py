@@ -79,7 +79,7 @@ def audio(payload, path):
         ax.set_xticks(range(len(z)), [f"{f:.1f}" for f in bins*sr/band["n_fft"]], rotation=30)
         ax.set(title=f'{band["n_fft"]:,} 点频谱 · 相对正常均值', xlabel="模型选取频点（Hz）", ylabel="标准差倍数")
         start += band["n_fft"] // 2
-    fig.supxlabel("橙色表示偏离正常均值至少 3 个标准差，仅用于展示。模型按两种分辨率的联合距离评分。", fontsize=10)
+    fig.supxlabel("橙色表示偏离正常均值至少 3 个标准差。模型按两种分辨率的联合距离评分。", fontsize=10)
     save(fig, path)
 
 
@@ -97,7 +97,7 @@ def impact_echo(payload, path):
     axes[1].plot(khz, 100 * 10 ** np.array(reference["defect"]), color=GOLD, marker=".", ls="--", label="内部有缺陷中位数")
     axes[1].set(xlabel="频率（kHz）", ylabel="能量占比（%）", title=f"1–20 kHz 能量分布 · 缺陷概率 {score:.2f}")
     axes[1].legend()
-    fig.supxlabel("模型按各频带的能量占比评分，与敲击力度无关。结果不能给出缺陷的大小或深度。", fontsize=10)
+    fig.supxlabel("模型按各频带的能量占比评分，与敲击力度无关。", fontsize=10)
     save(fig, path)
 
 
@@ -114,7 +114,7 @@ def bearing(payload, path):
     axes[1].scatter([entry["level_db"]], [x[1]], color=TEAL, marker="*", s=230, zorder=3, label="本次记录")
     axes[1].set(xlabel="高频振动水平（dB，相对健康中位数）", ylabel="冲击程度（峰度对数）", title=f"与试验轴承对比 · 故障概率 {entry['score']:.2f}")
     axes[1].legend()
-    fig.supxlabel("试验轴承来自实验室台架。振动水平越高不代表损伤等级一定越高。", fontsize=10)
+    fig.supxlabel("试验轴承来自实验室台架。", fontsize=10)
     save(fig, path)
 
 

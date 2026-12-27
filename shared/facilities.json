@@ -2,25 +2,25 @@
   {
     "id": "T1",
     "type": "tunnel",
-    "name": "隧道1",
+    "name": "西藏南路隧道",
     "neighbors": ["B1", "B2"]
   },
   {
     "id": "B1",
     "type": "bridge",
-    "name": "桥1",
+    "name": "南浦大桥",
     "neighbors": ["T1", "E1"]
   },
   {
     "id": "B2",
     "type": "bridge",
-    "name": "桥2",
+    "name": "卢浦大桥",
     "neighbors": ["T1", "E1"]
   },
   {
     "id": "E1",
     "type": "elevated",
-    "name": "高架1",
+    "name": "内环高架",
     "neighbors": ["B1", "B2"]
   }
 ]

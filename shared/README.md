@@ -7,6 +7,7 @@
 | `work_orders.json` | 感知 | 融合后的工单 |
 | `facility_ranking.json` | 感知 | 同一设施内的严重程度比较 |
 | `facilities.json` | 前端 | 设施名称与相邻关系 |
+| `region_map.json` | 感知 | 设施、道路、黄浦江和地标的位置（GeoJSON）。数据来自 © OpenStreetMap contributors，采用 ODbL 1.0 许可 |
 | `evidence/` | 感知 | 证据图、录音与离线查看页 `evidence/index.html` |
 
 校验：

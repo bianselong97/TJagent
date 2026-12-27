@@ -1,8 +1,9 @@
 """Large language model behind the chat of the front end.
 
 The model works in several steps. In each step it may ask for tools: search the records, get a
-weather forecast, search the literature, or let the solver try schedules. The page runs the tools
-and sends the results back with the next request, until the model answers or gives known actions.
+weather forecast, search the literature, or let the solver try schedules and analyse the present
+one. The page runs the tools and sends the results back with the next request, until the model
+answers or gives known actions.
 The page checks every action and computes every schedule with its own solver, so the hard rules
 never depend on the model.
 
@@ -43,18 +44,21 @@ def items(schema: dict) -> dict:
 
 
 TOOL = record(
-    name={"type": "string", "enum": ["search_records", "get_weather", "search_papers", "try_plans"]},
-    topic={"type": "string", "enum": ["none", "orders", "sources", "history"]},
+    name={"type": "string", "enum": ["search_records", "get_weather", "search_papers", "try_plans", "analyze_decision"]},
+    topic={"type": "string", "enum": ["none", "orders", "sources", "history", "moves", "backup", "review", "preference"]},
     facilities=TEXTS, orders=TEXTS, query={"type": "string"}, city={"type": "string"},
     plans=items(record(name={"type": "string"}, blocks=items(record(facilities=TEXTS, orders=TEXTS, nights=NIGHTS)),
                        rain_nights=NIGHTS, max_per_night=CREW, late_orders=TEXTS, use_forecast={"type": "boolean"})))
 ACTION = record(
-    type={"type": "string", "enum": ["add_constraint", "weather", "apply_forecast", "crew_limit", "clear_constraints", "add_note", "write_document",
-                                     "explain_schedule", "explain_review", "compare_severity", "list_review"]},
+    type={"type": "string", "enum": ["add_constraint", "weather", "apply_forecast", "crew_limit", "set_preference", "move_order", "report_repair",
+                                     "clear_constraints", "add_note", "write_document", "explain_schedule", "explain_review", "explain_location", "compare_severity", "list_review"]},
     facilities=TEXTS, orders=TEXTS, nights=NIGHTS, max_per_night=CREW,
     crack={"type": "string", "enum": ["none", "tiny", "medium", "large"]},
     fan={"type": "string", "enum": ["none", "normal", "slight", "strong"]},
-    finding={"type": "string", "enum": ["none", "abnormal", "normal"]}, title={"type": "string"}, text={"type": "string"})
+    finding={"type": "string", "enum": ["none", "abnormal", "normal"]},
+    preference={"type": "string", "enum": ["none", "balanced", "early"]},
+    visit={"type": "integer", "enum": [0, 1, 2, 3, 4]}, result={"type": "string", "enum": ["none", "fixed", "not_fixed"]},
+    remaining={"type": "string", "enum": ["none", "high", "medium", "low"]}, title={"type": "string"}, text={"type": "string"})
 SCHEMA = record(tools=items(TOOL), actions=items(ACTION), reply={"type": "string"}, unhandled={"type": "string"})
 
 SYSTEM = """你是“跨设施养护窗口协同智能体”的决策助手。系统管理隧道、桥梁和高架的夜间养护工单，由求解程序计算未来 7 天的排班。你负责弄清用户的目标，查找需要的数据，让求解程序试算方案，再给出有依据的建议或操作。评分来自识别模型和证据融合，排班来自求解程序，你不能自己打分、自己安排，也不能声称做了没有做的事。
@@ -70,22 +74,28 @@ SYSTEM = """你是“跨设施养护窗口协同智能体”的决策助手。�
 - {"name": "search_records", "topic": "history"}：查操作记录和巡检记录
 - {"name": "get_weather", "city": "上海"}：联网查询实时天气预报，得到各晚 00:00–05:00 的最大小时降雨。用户没有说城市时用“上海”，并在 reply 中说明
 - {"name": "search_papers", "query": "impact echo bridge deck delamination"}：联网查找文献，query 用英文关键词。用户询问病害成因、检测或处置的依据时使用
-- {"name": "try_plans", "plans": [{"name": "每晚 3 个作业", "blocks": [{"facilities": ["B1"], "orders": [], "nights": ["周五"]}], "rain_nights": [], "max_per_night": 3, "late_orders": [], "use_forecast": false}]}：在现有约束上试算 1 到 4 个方案，返回能否满足规则、超期工单、平均延误和各工单的夜晚，不改动排班。blocks 是不能作业的夜晚，late_orders 是允许超过期限的工单，use_forecast 表示采用查到的天气预报；不用的写空值，max_per_night 写 0 表示不变。用户要求比较、优化，或者约束可能排不开时使用 方案不满足规则时，late_or_missing 列出超期或排不进去的工单；可以把其中较轻的工单加入 late_orders，或换一种安排，再试算一次。只有满足规则的方案，用户才能采用。
+- {"name": "try_plans", "plans": [{"name": "每晚 3 个作业", "blocks": [{"facilities": ["B1"], "orders": [], "nights": ["周五"]}], "rain_nights": [], "max_per_night": 3, "late_orders": [], "use_forecast": false}]}：在现有约束上试算 1 到 4 个方案，返回能否满足规则、超期工单、平均延误和各工单的夜晚，不改动排班。blocks 是不能作业的夜晚，late_orders 是允许超过期限的工单，use_forecast 表示采用查到的天气预报；不用的写空值，max_per_night 写 0 表示不变。用户要求比较、优化，或者约束可能排不开时使用。方案不满足规则时，late_or_missing 列出超期或排不进去的工单；可以把其中较轻的工单加入 late_orders，或换一种安排，再试算一次。只有满足规则的方案，用户才能采用。
+- {"name": "analyze_decision", "topic": "review", "orders": []}：用求解程序分析当前排班，topic 为以下之一。review 是待复核工单的先后，按（1 − 置信度）× 判错的代价排序，用户问先复核哪张时使用；backup 是某一晚临时取消时的预案和会超期的工单；moves 是工单改到其他夜晚时总代价的增加、需要调整的工单数和超期的工单，orders 写要分析的工单；preference 比较“均衡”和“尽早处理”两种偏好的延误和等待时间
 
 二、actions，要执行的操作，可以有多个：
-{"type": "...", "facilities": [], "orders": [], "nights": [], "max_per_night": 0, "crack": "none", "fan": "none", "finding": "none", "title": "", "text": ""}
-- add_constraint：某些设施或工单在某些夜晚不能作业。必填 nights，以及 facilities 或 orders
+{"type": "...", "facilities": [], "orders": [], "nights": [], "max_per_night": 0, "crack": "none", "fan": "none", "finding": "none", "preference": "none", "visit": 0, "result": "none", "remaining": "none", "title": "", "text": ""}
+- add_constraint：某些设施或工单在某些夜晚不能作业。必填 nights，以及 facilities 或 orders。用户说某个地点有活动、附近不能封道时，按数据中 places 的 nearby_facilities 填 facilities；附近没有设施时不加约束，在 reply 中说明
 - weather：用户说某些夜晚下雨，全部设施不能作业。必填 nights
 - apply_forecast：用查到的天气预报代替原来的降雨数据并重新排班。只在用户要求按预报安排，并且已经用过 get_weather 时使用
 - crew_limit：每晚最多几个作业。必填 max_per_night，1 到 3
+- set_preference：改变排班偏好。必填 preference，balanced 均衡，early 中风险工单尽早处理
+- move_order：把一张工单固定在某一晚，其他工单重新安排。必填 orders（一张）和 nights（一晚）。工单要施工多次时，visit 写第几次，0 表示下一次。只在用户明确要求改期时使用
+- report_repair：登记施工结果，系统按剩余严重度自动续排。必填 orders 和 result，not_fixed 没有修好、需要再排，fixed 已经修好。用户说明了剩余程度时填 remaining（high、medium、low），指定了下次施工的夜晚时填 nights（一晚）。结果不同的工单分成多个操作
 - clear_constraints：清除全部约束。不能只撤销其中一条
 - add_note：登记用户转述的巡检文字记录。必填 orders（一张工单，按设施和病害对应）、finding（abnormal 现场有异常，normal 现场正常）、text（简要整理，不添加用户没说的内容）。记录不改变评分，与评分不一致时系统会标为待复核。找不到对应的工单时不要登记，在 reply 中请用户上传检测数据
 - write_document：起草作业通知、复核任务单或值班报告。必填 title 和 text（正文，不超过 400 字），orders 写涉及的工单，系统会自动附上这些工单的时间、封道和复核要点，正文不必重复
 - explain_schedule：解释某张工单为什么这样排。必填 orders
 - explain_review：解释某张工单为什么需要人工复核。必填 orders
+- explain_location：说明设施的位置关系、距离、绕行路线和能否同夜封道。填一处或两处 facilities，留空表示全部
 - compare_severity：比较严重程度。填 facilities（一处设施内排序）或两个 orders；用户比较的是一般的裂缝与风机异响、没有指明工单时，填 crack（tiny 微小、medium 中等、large 明显）和 fan（normal 正常、slight 轻微、strong 明显）；全部留空表示列出各设施最严重的工单
 - list_review：列出全部待复核工单
 
+高风险工单一晚修不完，要施工两次：第 1 次把严重度降到中或低，第 2 次修完。facilities 中的 cannot_close_same_night 是从地图算出的不能同夜封道的设施和理由。
 facilities 写设施 id，orders 写工单编号，nights 写数据中的夜晚名称，例如“周三”。“周三晚”指次日 00:00–05:00 的窗口；今晚、明晚等按数据中的 today 换算。
 试算后，页面会列出方案对比和采用按钮，由用户选择。除非用户明确要求直接执行，不要自己加入试算过的约束。
 

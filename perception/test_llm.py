@@ -145,6 +145,20 @@ class LLMTest(unittest.TestCase):
                 walk(child)
         walk(llm.SCHEMA)
 
+    def test_prompt_and_page_know_every_name(self):
+        """Each tool, topic, preference and action of the schema is explained to the model and handled by the page."""
+        page = (Path(__file__).resolve().parents[1] / "src/ui/web/index.html").read_text(encoding="utf-8")
+        tool, action = llm.TOOL["properties"], llm.ACTION["properties"]
+        for name in tool["name"]["enum"]:
+            self.assertIn(f'"{name}"', llm.SYSTEM)
+            self.assertIn(f"async {name}(", page)
+        for name in action["type"]["enum"]:
+            self.assertIn(f"- {name}：", llm.SYSTEM)
+            self.assertIn(f'case "{name}":', page)
+        for name in tool["topic"]["enum"][4:] + action["preference"]["enum"][1:]:
+            self.assertIn(name, llm.SYSTEM)
+            self.assertIn(f"  {name}: {{name:" if name != "balanced" and name != "early" else f"{name}: {{name:", page)
+
     def test_bad_replies(self):
         self.ask("POST", "/api/llm", self.settings)
         chat = {"text": "你好", "context": {}}

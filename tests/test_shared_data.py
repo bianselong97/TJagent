@@ -58,11 +58,41 @@ class SharedDataContractTest(unittest.TestCase):
             if required_review:
                 self.assertTrue(work_order["need_review"])
 
+    def test_region_map(self):
+        region = load_json("region_map.json")
+        self.assertIn("OpenStreetMap", region["attribution"])
+        types = {"facility": "MultiLineString", "road": "MultiLineString", "place": "Point", "water": "LineString"}
+        facilities = {}
+        for feature in region["features"]:
+            kind, geometry = feature["properties"]["kind"], feature["geometry"]
+            self.assertEqual(geometry["type"], types[kind])
+            lines = [[geometry["coordinates"]]] if kind == "place" else [geometry["coordinates"]] if kind == "water" else geometry["coordinates"]
+            for longitude, latitude in (point for line in lines for point in line):
+                self.assertTrue(121.4 < longitude < 121.6 and 31.1 < latitude < 31.3)
+            if kind == "facility":
+                facilities[feature["properties"]["id"]] = feature["properties"]["name"]
+        self.assertEqual(facilities, {i: f["name"] for i, f in self.facility_by_id.items()})
+
+    def test_neighbors_are_mutual(self):
+        for facility_id, facility in self.facility_by_id.items():
+            for other in facility["neighbors"]:
+                self.assertIn(facility_id, self.facility_by_id[other]["neighbors"])
+
     def test_plan_covers_all_work_orders(self):
         self.require_plan()
-        work_order_ids = {work_order["order_id"] for work_order in self.work_orders}
-        plan_ids = {item["order_id"] for item in self.plan}
-        self.assertEqual(plan_ids, work_order_ids)
+        # Low-risk orders may be left out of the week. High-risk orders need two visits.
+        nights = {}
+        for item in self.plan:
+            visits = nights.setdefault(item["order_id"], {})
+            self.assertNotIn(item.get("visit", 1), visits)
+            visits[item.get("visit", 1)] = item["start"]
+        self.assertLessEqual(set(nights), set(self.work_order_by_id))
+        for order_id, work_order in self.work_order_by_id.items():
+            visits = nights.get(order_id, {})
+            if work_order["severity"] >= 0.4:
+                self.assertIn(1, visits)
+            if work_order["severity"] >= 0.7:
+                self.assertLess(visits[1], visits[2])
 
     def test_work_windows_and_daily_limits(self):
         self.require_plan()
@@ -92,7 +122,7 @@ class SharedDataContractTest(unittest.TestCase):
             datetime.fromisoformat(item["start"]) for item in self.plan
         )
         deadline = horizon_start + timedelta(hours=48)
-        plan_by_id = {item["order_id"]: item for item in self.plan}
+        plan_by_id = {item["order_id"]: item for item in self.plan if item.get("visit", 1) == 1}
         for work_order in self.work_orders:
             if work_order["severity"] >= 0.7:
                 start = datetime.fromisoformat(

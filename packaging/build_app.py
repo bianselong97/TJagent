@@ -22,8 +22,6 @@ import sys
 import zipfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "养护窗口协同智能体"
 PACKAGES = ("numpy", "scipy", "pandas", "matplotlib", "pillow", "soundfile")
@@ -98,20 +96,6 @@ def copy_app(target: Path) -> None:
     copy(ROOT / "src" / "ui" / "web" / "index.html", target / "src" / "ui" / "web" / "index.html")
 
 
-def icon(file: Path) -> None:
-    image = Image.new("RGBA", (256, 256))
-    d = ImageDraw.Draw(image)
-    d.rounded_rectangle((8, 8, 248, 248), 48, fill="#08477E")
-    white = dict(fill="white", width=14)
-    d.line((32, 186, 224, 186), **white)
-    for x in (70, 186):
-        d.line((x, 96, x, 186), **white)
-    d.arc((-46, 28, 70, 128), 20, 90, **white)
-    d.arc((70, 74, 186, 214), 180, 360, **white)
-    d.arc((186, 28, 302, 128), 90, 160, **white)
-    image.save(file, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
@@ -133,8 +117,8 @@ def main() -> None:
         compileall.compile_dir(folder / part, quiet=2, workers=4, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
 
     print("Launcher")
-    ico = folder / "app" / "icon.ico"
-    icon(ico)
+    ico = folder / "app" / "logo.ico"
+    copy(ROOT / "packaging" / "logo" / "logo.ico", ico)
     subprocess.run([CSC, "/nologo", "/codepage:65001", "/target:winexe", "/platform:x64", f"/win32icon:{ico}", f"/out:{folder / (NAME + '.exe')}",
                     "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", ROOT / "packaging" / "launcher.cs"], check=True)
 

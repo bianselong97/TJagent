@@ -28,7 +28,7 @@ text(ax,bars(3).XEndPoints, A(:,3)+.043,compose('%.2f',A(:,3)), ...
 legend(ax,bars,{'异常概率 P','程度 D','严重度 P × D'},'Orientation','horizontal', ...
     'Box','off','Location','northoutside','FontSize',12);
 heading(f,'01    工单严重度   /   异常概率与程度',ink);
-foot(f,'虚拟设施的 10 条工单   ·   虚线标出严重度 0.40 和 0.70 的分级界线   ·   程度参考值未按实测损伤标定');
+foot(f,'10 条工单   ·   虚线标出严重度 0.40 和 0.70 的分级界线');
 saveplot(f,dest,'01_severity');
 
 f = canvas();

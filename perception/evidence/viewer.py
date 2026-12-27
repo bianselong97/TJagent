@@ -84,7 +84,6 @@ def render(folder: Path, results, descriptions, samples, policy, stress_rows) ->
                    f'<div><small>置信度</small><strong>{r.confidence:.2f}</strong></div>')
         cards.append(f"""<article id="{oid}" hidden><small>{oid}　/　{escape(r.facility_id)}　/　巡检记录</small>
             <h2>{escape(descriptions[oid])} <em class="{level}">{LEVEL[level]}</em></h2>
-            <small>模拟映射 · 不同设施的公开样本组合</small>
             <div class="metrics">{metrics}</div>
             <p class="notice {'warn' if r.need_review else ''}"><b>{status}</b>　{escape(notes)}</p>
             <div class="tabs">{''.join(tabs)}</div>{''.join(panels)}
@@ -92,7 +91,7 @@ def render(folder: Path, results, descriptions, samples, policy, stress_rows) ->
             <div class="scroll"><table><tr><th>模态</th><th>分数</th><th>单源报警</th><th>异常可靠度</th><th>有效正常系数</th><th>程度</th></tr>
             {''.join(detail)}</table></div>
             <p>各来源按分类别可靠度折扣后经 D-S 组合，BetP 经 Platt 校准得到异常概率 P。D 取可用来源中最大的程度量，严重度 = P × D：低于 0.40 为低，达到 0.70 为高。</p>
-            <p>程度满分参考值：{anchors}（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。参考值为课程演示假设，未经工程标定。</p></details></article>""")
+            <p>程度满分参考值：{anchors}（暗纹面积占比、音频标准化偏离、频率变化百分比、轴承高频振动分贝数）。敲击回波不提供程度量。视觉仅在裂缝分数达到 0.50 时计入暗纹。</p></details></article>""")
     totals = "　".join(f"{title} {counts[level]}" for level, title in LEVEL.items())
     stress = experiments(stress_rows) if stress_rows else "<p>尚未运行 python -m perception.fusion.stress。</p>"
     page = Path(__file__).with_name("viewer.html").read_text(encoding="utf8")

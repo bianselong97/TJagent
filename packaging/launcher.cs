@@ -1,6 +1,7 @@
 // Starts the bundled Python service, shows the page in its own Edge window and stops the service
 // when that window is closed. Compiled by packaging/build_app.py with the C# 5 compiler of Windows.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -19,7 +20,7 @@ using System.Windows.Forms;
 static class Program
 {
     const string Title = "养护窗口协同智能体";
-    const int StartSeconds = 120;
+    const int StartSeconds = 120, WindowSeconds = 30;
 
     [STAThread]
     static void Main()
@@ -82,7 +83,8 @@ static class Program
         }
     }
 
-    // The page runs in Edge without tabs and address bar. An own profile keeps the process alive until the window is closed.
+    // The page runs in Edge without tabs and address bar and with an own profile. The software ends when its window is closed.
+    // The life of the started process says nothing: Edge hands the page over when a process of this profile is already running.
     static void Show(string url, string profile)
     {
         string edge = null;
@@ -94,11 +96,22 @@ static class Program
         }
         if (edge != null)
         {
-            Stopwatch time = Stopwatch.StartNew();
+            EdgeWindows.CloseAll(profile, 5);                  // left over from an earlier run, their service has ended
+            HashSet<IntPtr> old = EdgeWindows.Find(profile, 0);
             using (Process window = Process.Start(new ProcessStartInfo(edge, "--app=" + url + " --user-data-dir=\"" + profile +
                 "\" --no-first-run --no-default-browser-check --disable-background-mode --disable-sync --start-maximized") { UseShellExecute = false }))
-                window.WaitForExit();
-            if (time.Elapsed.TotalSeconds > 5) return;
+            {
+                bool shown = false;
+                Stopwatch time = Stopwatch.StartNew();
+                for (int missing = 0; missing < 3 && (shown || time.Elapsed.TotalSeconds < WindowSeconds); Thread.Sleep(300))
+                {
+                    HashSet<IntPtr> open = EdgeWindows.Find(profile, window.Id);
+                    open.ExceptWith(old);
+                    if (open.Count > 0) { shown = true; missing = 0; }
+                    else if (shown) missing++;
+                }
+                if (shown) return;
+            }
         }
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         MessageBox.Show("页面已在浏览器中打开：" + url + "\n\n演示结束后点“确定”退出软件。", Title);
@@ -111,6 +124,52 @@ static class Program
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
+    }
+}
+
+// Visible windows of the Edge process that uses a profile folder.
+static class EdgeWindows
+{
+    delegate bool Visit(IntPtr window, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string type, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit, IntPtr data);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+
+    // Chromium names a message-only window after the profile folder; it belongs to the process that shows all pages of the profile
+    static uint Owner(string profile)
+    {
+        uint process = 0;
+        IntPtr window = FindWindowEx(new IntPtr(-3), IntPtr.Zero, "Chrome_MessageWindow", profile);
+        if (window != IntPtr.Zero) GetWindowThreadProcessId(window, out process);
+        return process;
+    }
+
+    public static HashSet<IntPtr> Find(string profile, int started)
+    {
+        uint owner = Owner(profile);
+        HashSet<IntPtr> found = new HashSet<IntPtr>();
+        EnumWindows(delegate(IntPtr window, IntPtr data)
+        {
+            uint process;
+            GetWindowThreadProcessId(window, out process);
+            if (process != 0 && (process == owner || process == (uint)started) && IsWindowVisible(window))
+            {
+                StringBuilder type = new StringBuilder(64);
+                GetClassName(window, type, type.Capacity);
+                if (type.ToString().StartsWith("Chrome_WidgetWin")) found.Add(window);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static void CloseAll(string profile, int seconds)
+    {
+        foreach (IntPtr window in Find(profile, 0)) PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);   // WM_CLOSE
+        for (Stopwatch time = Stopwatch.StartNew(); Owner(profile) != 0 && time.Elapsed.TotalSeconds < seconds; ) Thread.Sleep(100);
     }
 }
 
