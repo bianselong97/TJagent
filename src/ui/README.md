@@ -137,7 +137,7 @@ python -m perception.serve
 |---|---|
 | `web/index.html` | 页面，样式和脚本都在这一个文件内；`#cases` 是裂缝与风机异响比较所用的真实测试样本评分，来自 `perception.fusion.compare` 生成的 `comparison_cases.json` |
 | `../../perception/serve.py` | 本机服务，测试：`python -m unittest perception.test_serve` |
-| `../../packaging/` | 单文件演示页：`build_page.py`、`standalone.js`；Windows 软件：`build_app.py`、`launcher.cs`；图标：`logo/`；使用说明 |
+| `../../packaging/` | 单文件演示页：`build_page.py`、`standalone.js`；Windows 软件：`build_app.py`、`launcher.cs`；安装程序：`build_installer.py`、`installer.cs`；图标：`logo/`；使用说明 |
 | `../../perception/llm.py` | 大模型接口与提示词，测试：`python -m unittest perception.test_llm` |
 
 ## 目前的限制

@@ -28,7 +28,7 @@ python -m perception.serve
 
 只做演示时，可以使用单文件演示页：一个 `.html`，双击即可打开，内置演示样本的识别结果，生成方法见 [packaging/build_page.py](packaging/build_page.py)。
 
-需要现场识别新文件、又没有这些环境的电脑，可以使用封装好的软件：解压后双击即可运行，自带 Python 和识别模型，生成方法见 [packaging/build_app.py](packaging/build_app.py)。
+需要现场识别新文件、又没有这些环境的电脑，可以使用封装好的软件：双击安装程序 `Huheng_Setup_版本号.exe` 即可安装，自带 Python 和识别模型，不需要管理员权限。生成方法见 [packaging/build_app.py](packaging/build_app.py) 和 [packaging/build_installer.py](packaging/build_installer.py)。
 
 ## 目录
 
