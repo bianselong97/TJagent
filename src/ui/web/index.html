@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>跨设施养护窗口协同智能体</title>
+<title>沪衡 · 跨设施养护窗口协同智能体</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='56' fill='%2308477E'/%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M130.7 230.0A102 102 0 0 1 79.3 38.4' stroke='%235C94C4' stroke-width='24'/%3E%3Cpath d='M128.0 26.0A102 102 0 0 1 179.0 216.3' stroke='%23FFB347' stroke-width='24'/%3E%3Cpath d='M74 164L128 82L182 164M128 82V164' stroke-width='17'/%3E%3Cpath d='M62 164H194' stroke-width='19'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{--navy:#08477E;--bar:#195784;--edge:#D5DFE8;--tint:#F3F7FB;--ink:#1F2933;--grey:#566372;--bg:#F4F7FA;
@@ -22,6 +22,7 @@ h2{margin:0;font-size:18px;color:var(--navy)}
 header{background:#fff;border-bottom:1px solid var(--edge);display:flex;align-items:stretch;gap:36px;padding:0 24px;min-height:62px}
 .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:bold;color:var(--navy)}
 .brand svg{width:36px;height:36px}
+.brand small{font-size:13px;font-weight:normal;color:var(--grey)}
 nav{display:flex;gap:6px}
 nav button{background:none;border:0;border-bottom:3px solid transparent;padding:3px 16px 0;font-size:17px;color:var(--grey)}
 nav button:hover{color:var(--navy)}
@@ -240,7 +241,7 @@ dialog .bar{justify-content:space-between;margin-bottom:8px}
 </head>
 <body>
 <header>
-  <div class="brand"><svg aria-hidden="true" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#08477E"/><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"><path d="M130.7 230.0A102 102 0 0 1 79.3 38.4" stroke="#5C94C4" stroke-width="24"/><path d="M128.0 26.0A102 102 0 0 1 179.0 216.3" stroke="#FFB347" stroke-width="24"/><path d="M74 164L128 82L182 164M128 82V164" stroke-width="17"/><path d="M62 164H194" stroke-width="19"/></g></svg>养护窗口协同智能体</div>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#08477E"/><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"><path d="M130.7 230.0A102 102 0 0 1 79.3 38.4" stroke="#5C94C4" stroke-width="24"/><path d="M128.0 26.0A102 102 0 0 1 179.0 216.3" stroke="#FFB347" stroke-width="24"/><path d="M74 164L128 82L182 164M128 82V164" stroke-width="17"/><path d="M62 164H194" stroke-width="19"/></g></svg>沪衡<small>跨设施养护窗口协同智能体</small></div>
   <nav role="tablist" id="tabs">
     <button type="button" role="tab" data-page="chat">智能体对话</button>
     <button type="button" role="tab" data-page="queue">工单队列<span class="num" id="badge"></span></button>
@@ -391,7 +392,7 @@ const SOURCES = [
   {name: "振动：风机轴承", dataset: "UORED-VAFCLS", content: "20 个轴承，60 段", method: "高频振动水平与冲击，高出健康水平 20 dB 记为满分", result: "按轴承留一检验：AUC 0.948，故障检出率 85%，误报率 5%", limit: "样本少，结果的不确定性较大", url: "https://doi.org/10.17632/y2px5tg92h.5"},
   {name: "证据融合与严重度", method: "D-S 证据理论，按各来源的可靠程度折扣后融合并校准，得到异常概率 P；严重度 = P × 程度 D；0.7 及以上为高风险，0.4 及以上为中风险；置信度低于 0.60 时需要复核", result: "4,000 个模拟案例：加入敲击回波后，漏检且未被复核拦住的从 10 例降到 1 例，复核率从 12.4% 升到 30.7%", limit: "满分参考值是课程假设；各数据集不是同一设施的实测，与设施的对应关系为模拟"},
   {name: "设施位置与路网", dataset: "OpenStreetMap", content: "上海黄浦江核心段的真实道路、桥梁、隧道和地标，2026-12-24 查询并简化", method: "按路网计算设施之间的距离和封道后的绕行路线；沿道路相距不超过 1.2 km、互为绕行路线或绕行同一条过江通道的设施不能同夜封道", limit: "没有区分单行方向；距离阈值为假设"},
-  {name: "排班", method: "搜索全部可行组合；作业时段 00:00–05:00，每晚作业数、设施位置关系、降雨和处理期限为硬约束；一晚最多把严重度降低 0.5，高风险工单施工两次；延误用 BPR 函数估算", limit: "车流和延误为示意值；没有采用天气预报时，降雨也是示意值"}];
+  {name: "排班", method: "搜索全部可行组合；作业时段 00:00–05:00，每晚作业数、设施位置关系、降雨和处理期限为硬约束；一晚最多把严重度降低 0.5，高风险工单施工两次；延误用 BPR 函数估算", limit: "车流为设定值；没有采用天气预报时，降雨也是设定值"}];
 
 /* ---------- region map: GeoJSON with facilities, roads, places and water; decides which facilities may not close on the same night ---------- */
 // Two facilities are in conflict when they are close along the roads (their queues meet), when one is on the detour of the other,
@@ -964,7 +965,7 @@ function insightFacts(key, orders) {
   if (unsettled(key)) return {error: unsettled(key)};
   if (key === "backup") return backups().map(b => ({cancelled_night: DAYS[b.n], orders: b.orders.map(j => nameOf(j.id)), moves: b.moves.map(m => ({order: m.id, to: where(m.to)})), late: b.late}));
   if (key === "review") return reviewOrder().map((r, i) => ({rank: i + 1, order: r.o.id, confidence: r.o.conf, severity: r.o.sev, if_wrong: r.text, would_be_late: r.late}));
-  if (key === "preference") return preferences().map(x => ({preference: x.key, name: x.name, in_use: x.on, average_delay_min_illustrative: +x.delay.toFixed(1), medium_risk_average_wait_nights: +x.wait.toFixed(1), orders_moved: x.moved, no_new_late_orders: x.ok}));
+  if (key === "preference") return preferences().map(x => ({preference: x.key, name: x.name, in_use: x.on, average_delay_min: +x.delay.toFixed(1), medium_risk_average_wait_nights: +x.wait.toFixed(1), orders_moved: x.moved, no_new_late_orders: x.ok}));
   return openJobs().filter(j => orders.includes(j.order)).map(j => ({order: j.order.id, visit: j.visit, nights: moveRow(j).map((x, n) => x.now ? {night: DAYS[n], current: true} : x.no ? {night: DAYS[n], cannot: x.no} : {night: DAYS[n], cost_increase: +x.cost.toFixed(1), orders_moved: x.moved, late: x.late})}));
 }
 
@@ -1397,7 +1398,7 @@ function situation() {
     text: [...m.childNodes].filter(k => !k.classList?.contains("opts")).map(k => k.innerText ?? k.textContent).join("\n").slice(0, 500)}));
   return {today: `${iso(today())} ${WEEK[today().getDay()]}`,
     nights: DAYS.map((d, n) => ({name: d, date: iso(plus(START, n)), rain_mm_h: cons.rain[n]})),
-    rain_source: cons.sky || forecast ? `${(cons.sky || forecast).city}天气预报` : "示意值",
+    rain_source: cons.sky || forecast ? `${(cons.sky || forecast).city}天气预报` : "排班数据",
     facilities: Object.entries(FAC).map(([id, v]) => ({id, name: v.name, type: v.type, cannot_close_same_night: v.near.map(g => ({facility: g, reason: relation(id, g)})),
       ...(region ? {detour: region.detour[id] && {roads: region.detour[id].roads.slice(0, 8), extra_km: +region.detour[id].extra.toFixed(1)}} : {})})),
     ...(region ? {map: region.name, places: Object.entries(region.places).map(([name, p]) => ({name, km_to_facilities: Object.fromEntries(Object.entries(p.km).map(([f, x]) => [f, +x.toFixed(1)])), nearby_facilities: closeTo(name)}))} : {}),
@@ -1409,7 +1410,7 @@ function situation() {
 const avgDelay = (p, c = cons) => { const set = jobs(c).filter(j => at(p, j) !== null); return set.length ? set.reduce((s, j) => s + delay(j, p[j.id]), 0) / set.length : 0; };
 const planFacts = (c, p) => ({meets_all_rules: verify(c, p), scheduled: `${active(c).filter(o => jobsOf(c, o).every(j => at(p, j) !== null)).length}/${active(c).length}`,
   late_or_missing: violations(c, p).map(j => nameOf(j.id)),
-  high_risk_after_48h: jobs(c).filter(j => !j.done && level(j) === "high" && (at(p, j) === null || isLate(j, p[j.id]))).map(j => nameOf(j.id)), average_delay_min_illustrative: +avgDelay(p, c).toFixed(1)});
+  high_risk_after_48h: jobs(c).filter(j => !j.done && level(j) === "high" && (at(p, j) === null || isLate(j, p[j.id]))).map(j => nameOf(j.id)), average_delay_min: +avgDelay(p, c).toFixed(1)});
 
 /* tools: each returns [line for the user, result for the model] */
 const strings = v => Array.isArray(v) ? [...new Set(v.map(String))] : [];
@@ -1425,7 +1426,7 @@ function orderFacts(o) {
     evidence: Object.fromEntries(Object.keys(MODS).filter(m => o.ev[m]).map(m => [srcName(o.raw, m), {score: o.ev[m].score, note: o.ev[m].note}])),
     review: done[o.id] ? reviewState(o) : o.why || "不需要", inspection_notes: notes[o.id] || [], scheduled: whereOf(o),
     visits: jobsOf(cons, o).map(j => ({visit: j.visit, severity_before: j.sev, ...(j.done ? {finished: DAYS[j.at], remaining_severity: j.left} : {scheduled: whereJob(j), severity_expected_after: planned(j),
-      nights: DAYS.map((d, n) => ({night: d, delay_min_illustrative: +delay(j, n).toFixed(1), cannot: n === at(plan, j) ? null : whyNot(j, n)}))})}))};
+      nights: DAYS.map((d, n) => ({night: d, delay_min: +delay(j, n).toFixed(1), cannot: n === at(plan, j) ? null : whyNot(j, n)}))})}))};
 }
 const TOOLS = {
   async search_records(t) {
@@ -1592,9 +1593,19 @@ function strayNumbers(text, facts) {
   });
   return [...new Set([...stray, ...(text.match(/W\d{3}/g) || []).filter(i => !Object.hasOwn(byId, i))])];
 }
+// "W004（南浦大桥裂缝）" although W004 belongs to another facility
+function wrongPlaces(text) {
+  const names = Object.values(FAC).map(f => f.name), wrong = {};
+  for (const [, id, rest] of text.matchAll(/(W\d{3})\s*[（(]\s*([^）)]*)/g)) {
+    const said = names.find(n => rest.startsWith(n)), real = Object.hasOwn(byId, id) && FAC[byId[id].fac].name;
+    if (said && real && said !== real) wrong[id] = real;
+  }
+  return Object.entries(wrong).map(([id, name]) => `${id} 属于${name}`);
+}
 function numberHint(text, found) {
-  const stray = strayNumbers(text, found.facts);
-  return [el("p", {className: "hint", textContent: stray.length ? `由大模型生成。${stray.join("、")} 不在所用数据中，可能是推算值，请核对。` : "由大模型生成，其中的小数、百分数和工单编号已与所用数据核对。"})];
+  const stray = strayNumbers(text, found.facts), places = wrongPlaces(text);
+  const notes = [...(stray.length ? [`${stray.join("、")} 不在所用数据中，可能是推算值，请核对。`] : []), ...(places.length ? [`设施写错：${places.join("，")}。`] : [])];
+  return [el("p", {className: "hint", textContent: "由大模型生成" + (notes.length ? "。" + notes.join("") : "，其中的小数、百分数和工单编号已与所用数据核对。")})];
 }
 function showFound(found, forecastUsed) {
   if (found.weather) {
@@ -1603,7 +1614,7 @@ function showFound(found, forecastUsed) {
       el("p", {className: "hint", textContent: `来源：Open-Meteo，${w.time} 查询；超过 ${RAIN_MAX} mm/h 不作业`}), ...(forecastUsed ? [] : [choices([["按预报重新排班", () => run(() => forecastChange(w))]])]));
   }
   if (found.plans.length) {
-    const base = found.plans[0].base, row = (name, f) => el("tr", {}, ...[name, f.high_risk_after_48h.join("、") || "无", f.meets_all_rules ? "满足" : f.late_or_missing.length ? `${f.late_or_missing.join("、")} 不满足` : "不满足", f.scheduled, f.average_delay_min_illustrative.toFixed(1)].map((t, i) => el("td", {className: i > 2 || t === "满足" ? "nowrap" : "", textContent: t})));
+    const base = found.plans[0].base, row = (name, f) => el("tr", {}, ...[name, f.high_risk_after_48h.join("、") || "无", f.meets_all_rules ? "满足" : f.late_or_missing.length ? `${f.late_or_missing.join("、")} 不满足` : "不满足", f.scheduled, f.average_delay_min.toFixed(1)].map((t, i) => el("td", {className: i > 2 || t === "满足" ? "nowrap" : "", textContent: t})));
     const fit = found.plans.filter(p => p.facts.meets_all_rules && Object.keys(p.cmd).length);
     bot(P("求解程序的试算结果："), el("table", {}, el("tr", {}, ...["方案", "高风险超期", "规则", "已排", "延误"].map(t => el("th", {className: "nowrap", textContent: t}))),
       row("当前排班", planFacts(cons, plan)), ...found.plans.map(p => row(p.name, p.facts))),
@@ -1629,6 +1640,10 @@ async function ask(text) {
   for (let round = 0; ; round++) {
     try { r = await during(results.length ? "根据结果继续分析" : "正在分析需求", () => post("/api/chat", {text, context, results})); } catch { r = {error: "本机服务没有响应。"}; }
     if (id !== session) return;
+    if (!r.error && r.tools?.length && !r.tools.some(t => Object.hasOwn(TOOLS, t.name))) {   // some models write the actions among the tools
+      const moved = r.tools.map(t => ({...t, type: t.name}));
+      if (moved.every(a => readAction(a, found))) Object.assign(r, {tools: [], actions: [...r.actions, ...moved]});
+    }
     if (r.error || !r.tools?.length || round === MAX_ROUNDS) break;
     for (const t of r.tools.slice(0, 4)) {
       let line, result;
@@ -1964,7 +1979,7 @@ function undoAll() {
     return settle(c, before, []);
   }
   apply(c, p);
-  bot(P(had || diff(before, p).length ? "已清除全部约束，恢复初始排班。复核结论保持不变。" : "当前没有约束，已经是初始排班。"));
+  bot(P(had || diff(before, p).length ? Object.keys(cons.work).length ? "已清除全部约束。施工登记和复核结论保持不变。" : "已清除全部约束，恢复初始排班。复核结论保持不变。" : "当前没有约束，已经是初始排班。"));
 }
 
 /* ---------- uploads ---------- */
@@ -2316,7 +2331,7 @@ function start() {
   record(`读取 ${ORDERS.length} 张工单，${given ? "采用协调模块的 plan.json" : "生成初始排班"}`);
   finish();
   const p = given ? plan : solve(cons), fits = !violations(cons, p).length;
-  bot(P(`已读取 ${ORDERS.length} 张工单，${given ? "并采用协调模块提供的排班" : fits ? "并生成未来 7 天的排班" : "正在安排未来 7 天的排班"}。你可以增加约束、询问某张工单、比较同一场景的严重程度，也可以上传检测数据、工单或地图文件。施工后告诉我哪些病害没有修好，我来续排。`));
+  bot(P(`我是沪衡，已读取 ${ORDERS.length} 张工单，${given ? "并采用协调模块提供的排班" : fits ? "并生成未来 7 天的排班" : "正在安排未来 7 天的排班"}。你可以增加约束、询问某张工单、比较同一场景的严重程度，也可以上传检测数据、工单或地图文件。施工后告诉我哪些病害没有修好，我来续排。`));
   if (fits) { plan = p; draw(); } else settle(cons, plan, []);
 }
 function restore(s) {

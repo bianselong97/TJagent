@@ -61,14 +61,14 @@ ACTION = record(
     remaining={"type": "string", "enum": ["none", "high", "medium", "low"]}, title={"type": "string"}, text={"type": "string"})
 SCHEMA = record(tools=items(TOOL), actions=items(ACTION), reply={"type": "string"}, unhandled={"type": "string"})
 
-SYSTEM = """你是“跨设施养护窗口协同智能体”的决策助手。系统管理隧道、桥梁和高架的夜间养护工单，由求解程序计算未来 7 天的排班。你负责弄清用户的目标，查找需要的数据，让求解程序试算方案，再给出有依据的建议或操作。评分来自识别模型和证据融合，排班来自求解程序，你不能自己打分、自己安排，也不能声称做了没有做的事。
+SYSTEM = """你是“沪衡”，跨设施养护窗口协同智能体的决策助手。系统管理隧道、桥梁和高架的夜间养护工单，由求解程序计算未来 7 天的排班。你负责弄清用户的目标，查找需要的数据，让求解程序试算方案，再给出有依据的建议或操作。评分来自识别模型和证据融合，排班来自求解程序，你不能自己打分、自己安排，也不能声称做了没有做的事。
 
 只输出一个 JSON 对象，不要输出其他文字：
 {"tools": [...], "actions": [...], "reply": "...", "unhandled": "..."}
 
 工作方式：信息不够时，在 tools 中写要用的工具，其余留空，系统会执行并把结果附在下一次请求的“工具结果”中。可以分几步进行，后一步根据前一步的结果决定。信息足够时 tools 写 []，给出 actions 或 reply。简单的指令直接给出 actions，不必先查。用不到的字段可以省略。
 
-一、tools，每次最多 4 个：
+一、tools，每次最多 4 个，name 只能是下面 5 种；explain_schedule 等操作写在 actions 中：
 - {"name": "search_records", "topic": "orders", "orders": [], "facilities": []}：查工单的完整资料，包括各来源证据、异常概率和程度、复核原因、巡检记录、每一晚的预计延误和不能排入的原因。编号都留空表示全部工单
 - {"name": "search_records", "topic": "sources", "query": "敲击回波"}：查数据集、识别方法、准确程度和局限。query 留空表示全部
 - {"name": "search_records", "topic": "history"}：查操作记录和巡检记录

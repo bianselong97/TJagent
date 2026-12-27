@@ -13,13 +13,13 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("养护窗口协同智能体")]
-[assembly: AssemblyProduct("养护窗口协同智能体")]
+[assembly: AssemblyTitle("沪衡 · 养护窗口协同智能体")]
+[assembly: AssemblyProduct("沪衡 · 养护窗口协同智能体")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 static class Program
 {
-    const string Title = "养护窗口协同智能体";
+    const string Title = "沪衡 · 养护窗口协同智能体";
     const int StartSeconds = 120, WindowSeconds = 30;
 
     [STAThread]
@@ -186,7 +186,7 @@ class Waiting : Form
         this.service = service;
         this.url = url;
         end = DateTime.UtcNow.AddSeconds(seconds);
-        Text = "养护窗口协同智能体";
+        Text = "沪衡 · 养护窗口协同智能体";
         Font = new Font("Microsoft YaHei", 11);
         ClientSize = new Size(420, 110);
         FormBorderStyle = FormBorderStyle.FixedDialog;
