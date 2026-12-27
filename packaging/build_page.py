@@ -109,7 +109,7 @@ def main() -> None:
 
     evidence = SHARED / "evidence"
     data = recognise(args.samples)
-    data["shared"] = {f.name: json.loads(f.read_text(encoding="utf-8")) for f in SHARED.glob("*.json")}
+    data["shared"] = {f.name: json.loads(f.read_text(encoding="utf-8")) for f in SHARED.glob("*.json") if f.name != "plan.json"}   # out of date the next day, the page makes its own
     data["media"] = {f.relative_to(SHARED).as_posix(): picture(f) if f.suffix == ".png" else uri(f.read_bytes(), "audio/wav")
                      for f in evidence.rglob("*") if f.suffix in (".png", ".wav")}
     data["viewer"] = (evidence / "index.html").read_text(encoding="utf-8")

@@ -7,7 +7,8 @@ Usage (from the repository root):
     python -m perception.serve --page page.html      # serve another single-file page
 
     GET  /               the front end, one file: src/ui/web/index.html
-    GET  /shared/...     files below shared/: work orders, facilities, plan, evidence
+    GET  /shared/...     files below shared/: work orders, facilities, map, traffic, weather, evidence
+    GET  /shared/plan.json  the schedule from tonight on, computed by scheduling/plan.py for each request
     GET  /api/health     {"service": "perception", "models": true or false}
     GET  /api/session    {"session": ...}, the state saved by the page, or null
     POST /api/session    {"session": ...}, replaces the saved state
@@ -36,12 +37,14 @@ import sys
 import threading
 import traceback
 import webbrowser
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from perception import llm
 from perception.paths import REPO_ROOT, SHARED_DIR
+from scheduling import plan as scheduler
 
 UI_DIR = REPO_ROOT / "src" / "ui" / "web"
 SESSION_FILE = REPO_ROOT / "runtime" / "session.json"
@@ -117,6 +120,17 @@ class Handler(BaseHTTPRequestHandler):
         first, last = int(part[1]), min(int(part[2] or total - 1), total - 1)
         self.reply(206, body[first:last + 1], TYPES[path.suffix.lower()], {"Content-Range": f"bytes {first}-{last}/{total}"})
 
+    def plan(self) -> None:
+        """A schedule that breaks a limit is not sent. The page then works out the choices with the user."""
+        try:
+            plan, late = scheduler.current(date.today())
+        except (OSError, ValueError, KeyError) as e:
+            print(f"No schedule: {e!r}", flush=True)
+            plan = None
+        if not plan or late:
+            return self.json(404, {"error": "没有满足全部规则的排班。"})
+        self.reply(200, json.dumps(plan, ensure_ascii=False).encode("utf-8"), TYPES[".json"])
+
     def do_GET(self):
         if not self.allowed():
             return
@@ -131,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json(200, {"session": session})
         elif path == "/api/llm":
             self.json(200, llm.public(self.server.llm))
+        elif path == "/shared/plan.json":
+            self.plan()
         elif file := self.find(path):
             self.file(file)
         else:

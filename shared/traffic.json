@@ -1,0 +1,9 @@
+{
+  "free_flow_min": 12,
+  "alpha": 0.15,
+  "beta": 4,
+  "lanes": 2,
+  "lanes_closed": 1,
+  "load": {"T1": 0.48, "B1": 0.52, "B2": 0.5, "E1": 0.55},
+  "weekday_factor": [1.05, 1, 1, 1.03, 1, 1.12, 1.15]
+}

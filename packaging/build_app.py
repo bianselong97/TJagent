@@ -92,6 +92,9 @@ def copy_app(target: Path) -> None:
             copy(f, target / "perception" / f.relative_to(perception))
     for name in DATA:
         copy(perception / name, target / "perception" / name)
+    for f in (ROOT / "scheduling").glob("*.py"):
+        if not f.name.startswith("test_"):
+            copy(f, target / "scheduling" / f.name)
     shutil.copytree(ROOT / "shared", target / "shared")
     copy(ROOT / "src" / "ui" / "web" / "index.html", target / "src" / "ui" / "web" / "index.html")
 

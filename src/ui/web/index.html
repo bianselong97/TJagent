@@ -327,16 +327,15 @@ async function getJson(url, optional) {
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return r.json();
 }
-const [FACILITIES, RAW, RANKING, SAMPLES, GIVEN, SAVED, REGION] = await Promise.all([
+const [FACILITIES, RAW, RANKING, SAMPLES, GIVEN, SAVED, REGION, ROADS, WEATHER] = await Promise.all([
   getJson("/shared/facilities.json"), getJson("/shared/work_orders.json"), getJson("/shared/facility_ranking.json", true),
   JSON.parse(document.getElementById("cases").textContent), getJson("/shared/plan.json", true).catch(() => "unreadable"), getJson("/api/session").then(x => x.session),
-  getJson("/shared/region_map.json", true)
+  getJson("/shared/region_map.json", true), getJson("/shared/traffic.json"), getJson("/shared/weather.json")
 ]).catch(e => {
   document.querySelector("main").textContent = location.protocol === "file:" ? "这个页面需要和本机服务一起使用。请双击“启动前端.bat”，或打开 packaging/build_page.py 生成的单文件演示页。" : "页面数据没有读到，请检查服务是否在运行，然后刷新。" + e.message;
   throw e;
 });
-const LOAD = {T1: .48, B1: .52, B2: .50, E1: .55};                 // traffic load per facility, illustrative
-const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, {type: {tunnel: "隧道", bridge: "桥梁", elevated: "高架"}[f.type] || f.type, name: f.name.replace(/(\D)(\d)$/, "$1 $2"), near: f.neighbors, listed: f.neighbors, load: LOAD[f.id] ?? .5}]));
+const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, {type: {tunnel: "隧道", bridge: "桥梁", elevated: "高架"}[f.type] || f.type, name: f.name.replace(/(\D)(\d)$/, "$1 $2"), near: f.neighbors, listed: f.neighbors, load: ROADS.load[f.id] ?? .5}]));
 const {cases: CASES, pair_test: PAIR_TEST} = SAMPLES;              // perception.fusion.compare: real test samples
 const DEFECT = {crack: "裂缝", spalling: "剥落", equipment_noise: "风机异响", water_leakage: "渗水", pothole: "坑槽", joint_damage: "伸缩缝损伤"};
 const MODS = {visual: "图像", audio: "声音", vibration: "振动"};
@@ -510,8 +509,8 @@ useRegion(REGION);
 
 /* ---------- calendar: night n is the evening of START + n, work runs 00:00-05:00 the next morning ---------- */
 const WEEK = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-const TRAFFIC_WEEK = [1.05, 1, 1, 1.03, 1, 1.12, 1.15];            // Sunday first, illustrative
-const RAIN = [0, 0.4, 0, 3.2, 0, 0, 0.8], RAIN_MAX = 2;            // mm/h, illustrative
+const RAIN = [], RAIN_MAX = WEATHER.limit_mm_h;                    // mm/h, the wettest hour of each night
+let forecast = null;                                               // the forecast of shared/weather.json, when it covers all seven nights
 const DAYS = [], TRAFFIC = [];
 let START;
 const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -524,18 +523,21 @@ function setStart(d) {
   for (let n = 0; n < 7; n++) {
     const w = plus(START, n).getDay();
     DAYS[n] = WEEK[w];
-    TRAFFIC[n] = TRAFFIC_WEEK[w];
+    TRAFFIC[n] = ROADS.weekday_factor[w];                          // Monday first, for the morning after this evening
   }
+  const nights = WEATHER.forecast?.nights || {}, days = DAYS.map((d, n) => iso(plus(START, n + 1)));
+  forecast = days.every(d => d in nights) ? WEATHER.forecast : null;
+  RAIN.splice(0, 7, ...(forecast ? days.map(d => nights[d]) : WEATHER.scenario_mm_h));
 }
 setStart(today());
 const level = o => o.sev >= .7 ? "high" : o.sev >= .4 ? "mid" : "low";
 const LEVEL = {high: "高风险", mid: "中风险", low: "低风险"};
 const label = o => `${(o.order || o).id}（${FAC[o.fac].name} · ${o.defect}${o.visit > 1 ? `，第 ${o.visit} 次` : ""}）`;
 
-// BPR: extra travel time when one of two lanes is closed (12 min free-flow, illustrative)
+// BPR: extra travel time with the closed lanes taken out of the capacity, parameters in shared/traffic.json
 function delay(o, n) {
-  const x = FAC[o.fac].load * TRAFFIC[n];
-  return 12 * .15 * ((2 * x) ** 4 - x ** 4);
+  const x = FAC[o.fac].load * TRAFFIC[n], narrow = ROADS.lanes / (ROADS.lanes - ROADS.lanes_closed);
+  return ROADS.free_flow_min * ROADS.alpha * ((narrow * x) ** ROADS.beta - x ** ROADS.beta);
 }
 
 /* ---------- state ---------- */
@@ -762,8 +764,8 @@ function draw() {
     [!ok ? "未通过" : cons.relaxed.length ? `例外 ${cons.relaxed.length} 项` : "通过", "约束校验", !ok || cons.relaxed.length],
     [`${avg.toFixed(1)} 分钟`, "平均延误"]
   ].map(([v, t, w]) => el("div", {className: w ? "warn" : ""}, el("b", {textContent: v}), t)));
-  $("source").textContent = "排班来源：" + (!given ? `页面内置排班（${noPlan}）` : diff(given.plan, plan).length ? "协调模块 plan.json，已在页面内调整" : "协调模块 plan.json") +
-    (cons.sky ? `；降雨：${cons.sky.city}天气预报（Open-Meteo，${cons.sky.time} 查询）` : "");
+  $("source").textContent = "排班来源：" + (!given ? `页面内置排班${OFFLINE || !noPlan ? "" : `（${noPlan}）`}` : diff(given.plan, plan).length ? "协调模块 plan.json，已在页面内调整" : "协调模块 plan.json") +
+    (cons.sky || forecast ? `；降雨：${(cons.sky || forecast).city}天气预报（Open-Meteo，${(cons.sky || forecast).time} 查询）` : "");
   drawQuick();
   drawQueue();
   drawArchive();
@@ -1228,7 +1230,7 @@ function planRecord(j) {
   if (n === null) return null;
   if (given && given.plan[j.id] === n) return given.records[j.id];
   const day = iso(plus(START, n + 1)), mates = jobs(cons).filter(q => q.id !== j.id && at(plan, q) === n), next = planned(j);
-  return {order_id: o.id, visit: j.visit, start: day + "T00:00", end: day + "T05:00", lanes_closed: 1, est_delay_min: +delay(j, n).toFixed(1),
+  return {order_id: o.id, visit: j.visit, start: day + "T00:00", end: day + "T05:00", lanes_closed: ROADS.lanes_closed, est_delay_min: +delay(j, n).toFixed(1),
     reasons: ["夜间低流量窗口 00:00-05:00",
       j.visit > 1 ? `第 ${j.visit} 次施工，处理剩余病害（严重度 ${j.sev.toFixed(2)}），须在第 ${j.visit - 1} 次之后` : {high: isLate(j, n) ? "超过 48 小时，已经人工确认" : "高风险工单须在 48 小时内处理", mid: "中风险工单安排在 7 天内", low: "低风险工单使用空余窗口"}[level(j)],
       ...(next ? [`一晚不能修完，预计降到 ${next.toFixed(2)}，需要再施工一次`] : []),
@@ -1395,7 +1397,7 @@ function situation() {
     text: [...m.childNodes].filter(k => !k.classList?.contains("opts")).map(k => k.innerText ?? k.textContent).join("\n").slice(0, 500)}));
   return {today: `${iso(today())} ${WEEK[today().getDay()]}`,
     nights: DAYS.map((d, n) => ({name: d, date: iso(plus(START, n)), rain_mm_h: cons.rain[n]})),
-    rain_source: cons.sky ? `${cons.sky.city}天气预报` : "示意值",
+    rain_source: cons.sky || forecast ? `${(cons.sky || forecast).city}天气预报` : "示意值",
     facilities: Object.entries(FAC).map(([id, v]) => ({id, name: v.name, type: v.type, cannot_close_same_night: v.near.map(g => ({facility: g, reason: relation(id, g)})),
       ...(region ? {detour: region.detour[id] && {roads: region.detour[id].roads.slice(0, 8), extra_km: +region.detour[id].extra.toFixed(1)}} : {})})),
     ...(region ? {map: region.name, places: Object.entries(region.places).map(([name, p]) => ({name, km_to_facilities: Object.fromEntries(Object.entries(p.km).map(([f, x]) => [f, +x.toFixed(1)])), nearby_facilities: closeTo(name)}))} : {}),
@@ -1839,11 +1841,10 @@ async function explain(o, review, visit) {
   items.push(mates.length ? `同晚还有 ${mates.map(label).join("、")}，` + (facs.length ? facs.map(f => `与${space(f)}${relation(j.fac, f)}`).join("；") : "为同一设施") : "当晚没有其他作业",
     `当晚降雨 ${cons.rain[n]} mm/h，未超过 ${RAIN_MAX} mm/h；预计延误 ${delay(j, n).toFixed(1)} 分钟`);
   if (isLate(j, n)) items.push("超过 48 小时，已由人工确认");
-  const own = given && given.plan[j.id] === n ? given.records[j.id].reasons : [];
   const groups = {};
   DAYS.forEach((d, i) => { const w = i === n ? null : whyNot(j, i); if (w) (groups[w] = groups[w] || []).push(d); });
   const others = Object.entries(groups).map(([w, d]) => [d.join("、"), w]);
-  const kids = [P(`${label(j)}排在${where(n)}，理由如下：`), UL(items), ...(own.length ? [P("协调模块给出的理由："), UL(own)] : [])];
+  const kids = [P(`${label(j)}排在${where(n)}，理由如下：`), UL(items)];
   if (others.length) kids.push(P("其他夜晚排不了的原因："), UL(others.map(([d, r]) => `${d}：${r}`)));
   bot(...kids, choices([...(o.why ? [["为什么要复核？", `${o.id} 为什么要复核？`]] : []), ["在地图中查看", () => showMap(j.fac, n), true], link]));
 }
@@ -2246,7 +2247,7 @@ async function send(text, typed) {
 let given = null, noPlan = "";                                     // given: {plan, records} when plan.json passes every check
 function readPlan() {
   given = null;
-  if (GIVEN === null) return ["plan.json 尚未提供"];
+  if (GIVEN === null) return ["协调模块没有给出满足全部规则的排班"];
   if (!Array.isArray(GIVEN) || !GIVEN.length) return ["plan.json 无法读取"];
   const time = GIVEN.map(r => [new Date(r?.start), new Date(r?.end)]);
   if (GIVEN.some((r, i) => !r || !byId[r.order_id] || time[i].some(t => isNaN(t)) || !Array.isArray(r.reasons)) ||
@@ -2254,21 +2255,22 @@ function readPlan() {
   const first = midnight(new Date(Math.min(...time.map(t => t[0]))));
   if (first <= today()) return [`plan.json 从 ${iso(first)} 开始，已经过期`];
   if (time.some(([s, e]) => e <= s || iso(s) !== iso(e) || e.getHours() * 60 + e.getMinutes() > 300)) return ["plan.json 有作业不在 00:00–05:00 窗口内"];
-  if (time.some(([s]) => daysBetween(first, s) > 6)) return ["plan.json 超出 7 天"];
-  setStart(plus(first, -1));
-  const p = {}, c = {...fresh(), rain: Array(7).fill(0)}, key = r => jobId({id: r.order_id}, r.visit ?? 1);
+  const from = time.every(([s]) => daysBetween(today(), s) <= 7) ? plus(today(), 1) : first;   // no work tonight does not move the start
+  if (time.some(([s]) => daysBetween(from, s) > 6)) return ["plan.json 超出 7 天"];
+  setStart(plus(from, -1));
+  const p = {}, c = fresh(), key = r => jobId({id: r.order_id}, r.visit ?? 1);
   jobs(c).forEach(j => { p[j.id] = null; });
-  GIVEN.forEach((r, i) => { p[key(r)] = daysBetween(first, time[i][0]); });
+  GIVEN.forEach((r, i) => { p[key(r)] = daysBetween(from, time[i][0]); });
   const late = violations(c, p);
   if (late.length) return [`plan.json 中 ${who(late)}没有按期限排入`];
-  if (!verify(c, p)) return ["plan.json 有夜晚超过作业数上限，有不能同夜封道的设施，或第 2 次施工早于第 1 次"];
+  if (!verify(c, p)) return ["plan.json 有夜晚降雨超限或超过作业数上限，有不能同夜封道的设施，或第 2 次施工早于第 1 次"];
   given = {plan: p, records: Object.fromEntries(GIVEN.map(r => [key(r), r]))};
   return [];
 }
 
 /* ---------- saved session: kept by the service in runtime/session.json ---------- */
-// A session belongs to one version of the shared files.
-const BASE = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([RAW, FACILITIES, GIVEN, REGION]))))]
+// A session belongs to one version of the shared files. The schedule and the weather change every day and are not part of it.
+const BASE = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([RAW, FACILITIES, REGION, ROADS]))))]
   .map(x => x.toString(16).padStart(2, "0")).join("");
 let ready = false, saveTimer, saving = Promise.resolve();
 const published = o => RAW.includes(o.raw);
@@ -2301,7 +2303,6 @@ function begin() {
   log.replaceChildren();
   noPlan = readPlan().join("；");
   if (!given) setStart(today());
-  RAIN.splice(0, 7, ...(given ? Array(7).fill(0) : [0, 0.4, 0, 3.2, 0, 0, 0.8]));
   cons = fresh();
   plan = given ? {...given.plan} : {};
 }
@@ -2414,10 +2415,12 @@ function drawQuick() {
 }
 health();
 loadModel();
-if (SAVED && SAVED.base === BASE) restore(SAVED);
+// A session without any input of the user is not restored: a new schedule is made every day
+const used = s => s.orders.length > 0 || [s.done, s.notes || {}].some(x => Object.keys(x).length) || !!s.map || JSON.stringify(s.cons) !== JSON.stringify({...fresh(), rain: s.rain});
+if (SAVED && SAVED.base === BASE && used(SAVED)) restore(SAVED);
 else {
   start();
-  if (SAVED && (SAVED.orders.length || SAVED.cons.blocks.length || Object.keys(SAVED.done).length)) bot(P("共享数据已更新，上次的约束、复核结论和上传的工单不再适用，已重新开始。"));
+  if (SAVED && SAVED.base !== BASE && used(SAVED)) bot(P("共享数据已更新，上次的约束、复核结论和上传的工单不再适用，已重新开始。"));
 }
 </script>
 </body>

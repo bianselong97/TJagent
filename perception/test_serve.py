@@ -5,10 +5,13 @@ import json
 import tempfile
 import threading
 import unittest
+from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from perception.paths import SHARED_DIR
 from perception.serve import HOST, UI_DIR, Server
+from scheduling import plan as scheduler
 
 
 class ServeTest(unittest.TestCase):
@@ -39,6 +42,15 @@ class ServeTest(unittest.TestCase):
         for order in json.loads((SHARED_DIR / "work_orders.json").read_text(encoding="utf-8")):
             for e in filter(None, order["evidence"].values()):
                 self.assertEqual(self.ask("GET", "/shared/" + e["figure"])[0], 200, e["figure"])
+
+    def test_schedule_starts_tonight(self):
+        status, body, _ = self.ask("GET", "/shared/plan.json")
+        self.assertEqual(status, 200)
+        self.assertEqual(scheduler.check(json.loads(body), scheduler.read_case(date.today())), [])
+
+    def test_schedule_that_breaks_a_limit_is_not_sent(self):
+        with patch.object(scheduler, "current", return_value=([{"order_id": "W001"}], ["W001"])):
+            self.assertEqual(self.ask("GET", "/shared/plan.json")[0], 404)
 
     def test_files_outside_are_not_served(self):
         for path in ("/shared/../perception/paths.py", "/shared/%2e%2e/%2e%2e/x.json", "/shared/..%5c..%5cx.json", "/C:/Windows/win.ini",
