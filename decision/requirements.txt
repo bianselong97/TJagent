@@ -1,0 +1,5 @@
+# Core decision package (`decision/`) requires Python >= 3.11 standard library ONLY.
+# Install these optional dependencies to enable the FastAPI + OpenAPI/Swagger HTTP layer:
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
