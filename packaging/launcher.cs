@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -15,16 +16,19 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("沪衡 · 养护窗口协同智能体")]
 [assembly: AssemblyProduct("沪衡 · 养护窗口协同智能体")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 static class Program
 {
     const string Title = "沪衡 · 养护窗口协同智能体";
     const int StartSeconds = 120, WindowSeconds = 30;
 
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
     [STAThread]
     static void Main()
     {
+        SetProcessDPIAware();
         Application.EnableVisualStyles();
         string root = AppDomain.CurrentDomain.BaseDirectory;
         bool first;
@@ -68,13 +72,17 @@ static class Program
             service.BeginErrorReadLine();
             try
             {
-                using (Waiting form = new Waiting(service, url, StartSeconds))
+                using (Splash splash = new Splash())
                 {
-                    DialogResult result = form.ShowDialog();
-                    if (result == DialogResult.Cancel) return;
-                    if (result != DialogResult.OK) throw new Exception("服务没有启动成功，原因见 app\\runtime\\service.log 。");
+                    Stopwatch time = Stopwatch.StartNew();
+                    while (!Answers(url))                      // the page is ready before the models, it shows how far they are
+                    {
+                        if (splash.Cancelled) return;
+                        if (service.HasExited || time.Elapsed.TotalSeconds > StartSeconds) { splash.Dispose(); throw new Exception("服务没有启动成功，原因见 app\\runtime\\service.log 。"); }
+                        Thread.Sleep(100);
+                    }
+                    Show(url, Path.Combine(runtime, "window"), splash);
                 }
-                Show(url, Path.Combine(runtime, "window"));
             }
             finally
             {
@@ -85,7 +93,7 @@ static class Program
 
     // The page runs in Edge without tabs and address bar and with an own profile. The software ends when its window is closed.
     // The life of the started process says nothing: Edge hands the page over when a process of this profile is already running.
-    static void Show(string url, string profile)
+    static void Show(string url, string profile, Splash splash)
     {
         string edge = null;
         foreach (string folder in new[] { Environment.GetEnvironmentVariable("ProgramFiles(x86)"), Environment.GetEnvironmentVariable("ProgramFiles"),
@@ -107,14 +115,27 @@ static class Program
                 {
                     HashSet<IntPtr> open = EdgeWindows.Find(profile, window.Id);
                     open.ExceptWith(old);
-                    if (open.Count > 0) { shown = true; missing = 0; }
+                    if (open.Count > 0) { if (!shown) { Thread.Sleep(400); splash.Dispose(); } shown = true; missing = 0; }
                     else if (shown) missing++;
                 }
                 if (shown) return;
             }
         }
+        splash.Dispose();
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         MessageBox.Show("页面已在浏览器中打开：" + url + "\n\n演示结束后点“确定”退出软件。", Title);
+    }
+
+    static bool Answers(string url)
+    {
+        try
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url + "/api/health");
+            request.Proxy = null;
+            request.Timeout = 2000;
+            using (request.GetResponse()) return true;
+        }
+        catch (WebException) { return false; }
     }
 
     static int FreePort()
@@ -173,52 +194,100 @@ static class EdgeWindows
     }
 }
 
-class Waiting : Form
+// Shown until the window of the page is open: the logo is drawn in the same way as on the home page.
+class Splash : IDisposable
 {
-    readonly Process service;
-    readonly string url;
-    readonly DateTime end;
-    volatile bool ready, stop;
-    readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 200 };
+    Picture form;
+    readonly ManualResetEvent open = new ManualResetEvent(false);
+    volatile bool closed, disposed;
+    public bool Cancelled { get { return closed && !disposed; } }
 
-    public Waiting(Process service, string url, int seconds)
+    public Splash()
     {
-        this.service = service;
-        this.url = url;
-        end = DateTime.UtcNow.AddSeconds(seconds);
-        Text = "沪衡 · 养护窗口协同智能体";
-        Font = new Font("Microsoft YaHei", 11);
-        ClientSize = new Size(420, 110);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = MinimizeBox = false;
-        StartPosition = FormStartPosition.CenterScreen;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Controls.Add(new Label { Text = "正在载入识别模型，第一次启动需要稍等…", AutoSize = false, Bounds = new Rectangle(20, 20, 380, 28) });
-        Controls.Add(new ProgressBar { Style = ProgressBarStyle.Marquee, Bounds = new Rectangle(20, 60, 380, 18) });
-        timer.Tick += delegate
+        Thread thread = new Thread(delegate()                  // the form belongs to the thread that creates it
         {
-            if (ready) Finish(DialogResult.OK);
-            else if (service.HasExited || DateTime.UtcNow > end) Finish(DialogResult.Abort);
-        };
-        Shown += delegate { timer.Start(); new Thread(Ask) { IsBackground = true }.Start(); };
-        FormClosed += delegate { stop = true; timer.Stop(); };
+            form = new Picture();
+            form.Shown += delegate { open.Set(); };
+            form.FormClosed += delegate { closed = true; };
+            Application.Run(form);
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        open.WaitOne(5000);
     }
 
-    void Finish(DialogResult result) { timer.Stop(); DialogResult = result; }
-
-    void Ask()
+    public void Dispose()
     {
-        while (!stop && !ready)
+        if (disposed) return;
+        disposed = true;
+        try { if (!closed && form != null) form.Invoke(new MethodInvoker(form.Close)); }
+        catch (InvalidOperationException) { }                  // closed by the user at the same moment
+    }
+
+    class Picture : Form
+    {
+        readonly Stopwatch time = Stopwatch.StartNew();
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 25 };
+
+        public Picture()
         {
-            try
-            {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url + "/api/health");
-                request.Proxy = null;
-                request.Timeout = 2000;
-                using (request.GetResponse()) ready = true;
-            }
-            catch (WebException) { Thread.Sleep(300); }
+            Text = "沪衡 · 养护窗口协同智能体";
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(8, 36, 64);
+            DoubleBuffered = KeyPreview = true;
+            using (Graphics g = CreateGraphics()) { float scale = g.DpiX / 96; ClientSize = new Size((int)(440 * scale), (int)(280 * scale)); }
+            KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
+            timer.Tick += delegate { Invalidate(); };
+            Shown += delegate { timer.Start(); };
+            FormClosed += delegate { timer.Dispose(); };
         }
+
+        static float Part(double seconds, double from, double length)
+        {
+            double x = Math.Max(0, Math.Min(1, (seconds - from) / length));
+            return (float)(1 - Math.Pow(1 - x, 3));
+        }
+
+        static void Line(Graphics g, Pen pen, float x1, float y1, float x2, float y2, float part)
+        {
+            if (part > 0) g.DrawLine(pen, x1, y1, x1 + (x2 - x1) * part, y1 + (y2 - y1) * part);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            double t = time.Elapsed.TotalSeconds;
+            float scale = ClientSize.Width / 440f, ring = Part(t, 0, 1.2), bridge = Part(t, .4, .9);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen blue = Round(Color.FromArgb(92, 148, 196), 13), orange = Round(Color.FromArgb(255, 179, 71), 13), thick = Round(Color.White, 11), thin = Round(Color.White, 5))
+            {
+                GraphicsState state = g.Save();                // drawn in the coordinates of packaging/logo/logo.svg
+                g.TranslateTransform(ClientSize.Width / 2f, 104 * scale);
+                g.ScaleTransform(.5f * scale, .5f * scale);
+                g.TranslateTransform(-128, -128);
+                RectangleF circle = new RectangleF(30, 30, 196, 196);
+                if (ring > 0) { g.DrawArc(blue, circle, 78.6f, 172.8f * ring); g.DrawArc(orange, circle, -90, 150 * ring); }
+                Line(g, thick, 58, 158, 198, 158, bridge);
+                Line(g, thick, 128, 190, 128, 68, bridge);
+                foreach (float[] p in new[] { new[] { 64f, 74f }, new[] { 88f, 98f }, new[] { 108f, 124f } })
+                {
+                    Line(g, thin, 128, p[1], p[0], 158, bridge);
+                    Line(g, thin, 128, p[1], 256 - p[0], 158, bridge);
+                }
+                g.Restore(state);
+            }
+            using (StringFormat center = new StringFormat { Alignment = StringAlignment.Center })
+            using (Font large = new Font("Microsoft YaHei Light", 30 * scale, GraphicsUnit.Pixel), small = new Font("Microsoft YaHei", 14 * scale, GraphicsUnit.Pixel))
+            using (Brush pale = new SolidBrush(Color.FromArgb(181, 211, 234)))
+            {
+                g.DrawString("沪衡", large, Brushes.White, ClientSize.Width / 2f, 172 * scale, center);
+                g.DrawString("正在启动" + new string('·', 1 + (int)(t * 2) % 3), small, pale, ClientSize.Width / 2f, 226 * scale, center);
+            }
+        }
+
+        static Pen Round(Color color, float width) { return new Pen(color, width) { StartCap = LineCap.Round, EndCap = LineCap.Round }; }
     }
 }
 

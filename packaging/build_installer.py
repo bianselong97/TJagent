@@ -5,6 +5,7 @@ programs folder, creates shortcuts and registers an uninstaller.
 
 --software is the archive written by packaging/build_app.py. Nothing is downloaded: the installer is
 compiled with the C# compiler of Windows. The version is the AssemblyVersion in installer.cs.
+Raise it for every release: a computer that already has the same version is left unchanged.
 """
 
 import argparse

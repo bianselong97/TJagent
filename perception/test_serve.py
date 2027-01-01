@@ -80,6 +80,20 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(self.post("/api/session", {"session": {}}, Origin="http://evil.example")[0], 403)
         self.assertFalse(self.session.exists())
 
+    def test_page_opens_before_the_models(self):
+        go, session = threading.Event(), self.session.with_name("second.json")
+        server = Server(0, UI_DIR / "index.html", lambda: go.wait(10) and object(), session)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.port = server.server_address[1]
+        health = lambda: json.loads(self.ask("GET", "/api/health")[1])
+        self.assertEqual(self.ask("GET", "/")[0], 200)
+        self.assertEqual((health()["models"], health()["loading"]), (False, True))
+        go.set()
+        self.assertTrue(server.loaded.wait(10))
+        self.assertEqual((health()["models"], health()["loading"]), (True, False))
+
     def test_without_models(self):
         self.assertFalse(json.loads(self.ask("GET", "/api/health")[1])["models"])
         status, body, _ = self.post("/api/perceive", {"files": []})

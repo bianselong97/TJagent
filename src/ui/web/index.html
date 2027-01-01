@@ -39,6 +39,32 @@ main{flex:1;min-height:0;padding:16px 24px 8px}
 .page{height:100%;display:flex;flex-direction:column;gap:14px;min-height:0}
 footer{padding:0 24px 8px;font-size:13px;color:var(--grey)}
 
+/* home page and start-up */
+#home{position:fixed;inset:0;z-index:4;overflow:hidden;color:#fff;background:radial-gradient(110% 95% at 67% 50%,#0F3A5E 0,#082440 46%,#04111F 100%);transition:opacity .45s,visibility .45s}
+#scene{position:absolute;inset:0;width:100%;height:100%;transform-origin:67% 53%;transition:transform .6s ease-in}
+body.home{overflow:hidden}body:not(.home) #home{opacity:0;visibility:hidden}body:not(.home) #scene{transform:scale(1.3)}
+#home::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#051627F2 0,#051627D9 26%,#05162700 46%);pointer-events:none}
+.hero,#home .foot{z-index:1}
+.hero{position:absolute;left:clamp(24px,6vw,120px);top:50%;transform:translateY(-50%);width:min(400px,86vw)}
+.hero svg{display:block;width:92px;height:92px}
+.hero svg path{stroke-dasharray:1;animation:stroke 1.5s ease-out both}
+.hero svg .b path{animation-delay:.5s;animation-duration:1.1s}
+@keyframes stroke{from{stroke-dashoffset:1;opacity:0}15%{opacity:1}to{stroke-dashoffset:0}}
+.hero h1{margin:22px 0 0;font-size:76px;line-height:1.15;font-weight:300;letter-spacing:.12em;font-family:"Microsoft YaHei UI Light","Microsoft YaHei Light","Microsoft YaHei","PingFang SC",sans-serif;animation:rise .9s .5s both}
+.hero p{margin:10px 0 0;font-size:19px;color:#B5D3EA;animation:rise .9s .7s both}
+.hero .slot{min-height:232px;margin-top:34px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#enter button{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;padding:15px 4px;border:0;border-top:1px solid #6FA8D659;background:none;text-align:left;transition:padding .2s,background .2s;animation:rise .5s both}
+#enter button:nth-child(2){animation-delay:.08s}#enter button:nth-child(3){animation-delay:.16s}
+#enter button:last-child{border-bottom:1px solid #6FA8D659}
+#enter button:hover,#enter button:focus-visible{background:#6FA8D62E;padding-left:14px;padding-right:14px}
+#enter strong{font-size:21px;font-weight:normal;white-space:nowrap}
+#enter span{font-size:14px;color:#9FC3E0;text-align:right}
+#home .foot{position:absolute;font-size:13px;color:#8FB2CE;bottom:16px}
+#ready{left:clamp(24px,6vw,120px)}#credit{right:24px}
+@media(min-width:1700px) and (min-height:900px){.hero{zoom:1.2}}
+@media(max-width:1000px){.hero{top:auto;bottom:56px;transform:none}#home::after{inset:30% 0 0;background:linear-gradient(#04111F00,#04111FE6 45%)}}
+
 /* status chips */
 .chip{display:inline-block;border-radius:5px;padding:1px 9px;font-size:14px;white-space:nowrap;border:1px solid transparent}
 .chip.high{background:var(--high);color:#fff}.chip.mid{background:var(--mid);color:#222}.chip.low{background:var(--low);color:#222}
@@ -233,24 +259,348 @@ dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}
 dialog .bar{justify-content:space-between;margin-bottom:8px}
 @media(max-width:1000px){body{height:auto}header{flex-wrap:wrap;gap:4px 16px;padding:8px 16px}nav{order:3;width:100%;overflow-x:auto}nav button{white-space:nowrap;padding:6px 10px}
   .page{height:auto}#p-chat,.split{grid-template-columns:minmax(0,1fr)}#log{height:420px;flex:none}#tiles,#stats,#sites{grid-template-columns:repeat(2,1fr)}#detail{grid-template-columns:minmax(0,1fr)}#list{max-height:320px}}
-@media(prefers-reduced-motion:reduce){.order.moved{animation:none}}
+@media(prefers-reduced-motion:reduce){.order.moved,.hero *,#enter button{animation:none!important}#home,#scene{transition:none!important}}
 #source{font-size:13px;color:#52606D}
 #service{margin-left:auto;align-self:center}
 #service + #reset{margin-left:0}
 </style>
 </head>
-<body>
-<header>
+<body class="home">
+<section id="home" aria-label="首页">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="hero">
+    <svg viewBox="22 22 212 212" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M147.4 224.1A98 98 0 0 1 96.7 35.1" stroke="#5C94C4" stroke-width="13"/><path pathLength="1" d="M128.0 30.0A98 98 0 0 1 177.0 212.9" stroke="#FFB347" stroke-width="13"/><g class="b" stroke="#fff"><path pathLength="1" d="M58 158H198" stroke-width="11"/><path pathLength="1" d="M128 190V68" stroke-width="11"/><path pathLength="1" d="M128 74L64 158" stroke-width="5"/><path pathLength="1" d="M128 74L192 158" stroke-width="5"/><path pathLength="1" d="M128 98L88 158" stroke-width="5"/><path pathLength="1" d="M128 98L168 158" stroke-width="5"/><path pathLength="1" d="M128 124L108 158" stroke-width="5"/><path pathLength="1" d="M128 124L148 158" stroke-width="5"/></g></svg>
+    <h1>沪衡</h1>
+    <p>跨设施养护窗口协同智能体</p>
+    <div class="slot"><div id="enter" hidden>
+      <button type="button" data-page="chat"><strong>智能体对话</strong><span></span></button>
+      <button type="button" data-page="queue"><strong>工单队列</strong><span></span></button>
+      <button type="button" data-page="archive"><strong>场景与工单</strong><span></span></button>
+    </div></div>
+  </div>
+  <span class="foot" id="ready" role="status"></span>
+  <span class="foot" id="credit"></span>
+</section>
+<script>
+/* ---------- home page and start-up: one animation of the map in use ----------
+   The river lights up, the roads spread from its banks, then traffic runs along them. Facilities that close
+   on the next working night are dashed, and their traffic takes the detour computed by the page. */
+const SCENE = (() => {
+  const home = document.getElementById("home"), canvas = document.getElementById("scene"), g = canvas.getContext("2d");
+  const roads = document.createElement("canvas"), r = roads.getContext("2d");      // drawn once, copied into every frame
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TILT = .92, TURN = -.2, FAR = 11, END = 2.8;                                // camera; seconds until the picture is complete
+  const CLASS = {trunk: [2.1, "#6FA8D6", .75], primary: [1.4, "#4C86B8", .55], other: [.9, "#3B6E9A", .34]};
+  let W = 0, H = 0, q = 1, map = null, closed = [], cars = [], drawn = 0, clock = 0, last = 0, timer = 0, slow = 0, few = false, spots = [], done = () => {};
+  const finished = new Promise(resolve => { done = resolve; });
+  const clamp = x => Math.min(1, Math.max(0, x)), ease = x => 1 - (1 - clamp(x)) ** 3;
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  // Kilometres to pixels, seen from the south and from above
+  function project(p) {
+    const x = p[0] - map.at[0], y = p[1] - map.at[1], u = x * Math.cos(TURN) - y * Math.sin(TURN), v = x * Math.sin(TURN) + y * Math.cos(TURN);
+    const k = map.scale / Math.max(.25, 1 + v * Math.sin(TILT) / FAR);
+    return [map.ox + u * k, map.oy - v * Math.cos(TILT) * k];
+  }
+  const light = p => clamp(1.25 - far(p, map.at) / map.reach);                      // the map fades out towards its edge
+  function trace(c, line, move = true) {
+    line.forEach((p, i) => { const [x, y] = project(p); i || !move ? c.lineTo(x, y) : c.moveTo(x, y); });
+  }
+  function smooth(line) {
+    const out = [];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [a, b, c, d] = [line[i - 1] || line[i], line[i], line[i + 1], line[i + 2] || line[i + 1]];
+      for (let t = 0; t < 1; t += .125) out.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)));
+    }
+    return [...out, line.at(-1)];
+  }
+  const beyond = (a, b, km) => [0, 1].map(k => b[k] + (b[k] - a[k]) / (far(a, b) || 1) * km);
+  function side(line, off) {                                                        // a parallel line
+    return line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = far(a, b) || 1; return [p[0] - (b[1] - a[1]) / l * off, p[1] + (b[0] - a[0]) / l * off]; });
+  }
+
+  function read(region) {
+    const facs = region.shapes.filter(x => x.kind === "facility"), pts = facs.flatMap(x => x.lines.flat());
+    const span = k => [Math.min(...pts.map(p => p[k])), Math.max(...pts.map(p => p[k]))], [x, y] = [span(0), span(1)];
+    const m = {at: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2], size: Math.max(x[1] - x[0], y[1] - y[0], .5), parts: [], nodes: new Map(), edges: [], detour: region.detour};
+    m.reach = m.size * .95;
+    m.rivers = region.shapes.filter(s => s.kind === "water").flatMap(s => s.lines.map(l => ({width: s.width, line: smooth([beyond(l[1], l[0], m.size * .5), ...l, beyond(l.at(-2), l.at(-1), m.size * .5)])})));
+    const key = p => p[0].toFixed(4) + "," + p[1].toFixed(4), banks = m.rivers.flatMap(v => v.line.filter((p, i) => i % 4 === 0));
+    for (const s of region.shapes) if (s.kind === "road" || s.kind === "facility") for (const l of s.lines) for (let i = 1; i < l.length; i++) {
+      const [a, b] = [l[i - 1], l[i]], cls = s.kind === "facility" ? "trunk" : CLASS[s.cls] ? s.cls : "other", mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      m.parts.push({a, b, cls, when: Math.min(far(mid, m.at), ...banks.map(p => far(mid, p)))});
+      for (const [p, o] of [[a, b], [b, a]]) {
+        const e = {from: p, to: o, km: far(a, b), fac: s.kind === "facility" ? s.id : "", cls};
+        if (!m.nodes.has(key(p))) m.nodes.set(key(p), []);
+        m.nodes.get(key(p)).push(e);
+        if (cls !== "other" && e.km > .02) m.edges.push(e);
+      }
+    }
+    m.parts.sort((a, b) => a.when - b.when);
+    m.next = e => m.nodes.get(key(e.to)) || [];
+    m.facs = facs.map(s => ({id: s.id, name: s.name, lines: s.lines, top: middle(s.lines[0])}));
+    return m;
+  }
+  function middle(line) {
+    let left = line.reduce((s, p, i) => i ? s + far(line[i - 1], p) : 0, 0) / 2;
+    for (let i = 1; i < line.length; i++) {
+      const d = far(line[i - 1], line[i]);
+      if (left <= d) return [0, 1].map(k => line[i - 1][k] + (line[i][k] - line[i - 1][k]) * left / (d || 1));
+      left -= d;
+    }
+    return line[0];
+  }
+
+  function fit() {
+    const box = home.getBoundingClientRect();
+    q = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(3.2e6 / (box.width * box.height || 1)));
+    W = roads.width = canvas.width = Math.round(box.width * q);
+    H = roads.height = canvas.height = Math.round(box.height * q);
+    if (!map) return;
+    const wide = box.width > 1000;
+    map.ox = W * (wide ? .67 : .5);
+    map.oy = H * (wide ? .53 : .27);
+    map.scale = Math.min(W * (wide ? .56 : .95), H * 1.12) / map.size;
+    drawn = 0;
+    spots = map.facs.flatMap(f => f.lines.flatMap(l => l.flatMap((p, i) => i ? [0, .2, .4, .6, .8].map(t => project(between(l[i - 1], p, t))) : [])));
+  }
+  function drawRoads(part) {
+    r.lineCap = "round";
+    for (const end = Math.round(map.parts.length * part); drawn < end; drawn++) {
+      const {a, b, cls} = map.parts[drawn], [w, color, alpha] = CLASS[cls];
+      if (!(r.globalAlpha = alpha * light(a))) continue;
+      r.strokeStyle = color;
+      r.lineWidth = w * q;
+      r.beginPath();
+      trace(r, [a, b]);
+      r.stroke();
+      r.globalAlpha = 1;
+    }
+  }
+  function drawRivers(part) {
+    const [x, y] = project(map.at), glow = (color, a) => { const f = g.createRadialGradient(x, y, 0, x, y, map.scale * map.reach * 1.15); f.addColorStop(0, `rgba(${color},${a})`); f.addColorStop(.6, `rgba(${color},${a * .7})`); f.addColorStop(1, `rgba(${color},0)`); return f; };
+    for (const v of map.rivers) {
+      const line = v.line.slice(0, Math.max(2, Math.ceil(v.line.length * part))), w = v.width / 2, left = side(line, w), right = side(line, -w);
+      g.beginPath();
+      trace(g, left);
+      trace(g, right.reverse(), false);
+      g.closePath();
+      g.fillStyle = glow("38,104,156", .5);
+      g.fill();
+      g.strokeStyle = glow("140,196,238", .55);
+      g.lineWidth = 1.2 * q;
+      for (const l of [left, right]) { g.beginPath(); trace(g, l); g.stroke(); }
+      g.strokeStyle = glow("170,215,248", .3);                                      // the current
+      for (const [i, off] of [-.66, -.3, .05, .38, .7].entries()) {
+        g.setLineDash([(26 + 9 * i) * q, (120 + 37 * i) * q]);
+        g.lineDashOffset = -(clock * (9 + 3 * (i % 3)) + 60 * i) * q;
+        g.beginPath();
+        trace(g, side(line, w * off));
+        g.stroke();
+      }
+      g.setLineDash([]);
+    }
+  }
+
+  function send(car) {                                                              // a car starts on a random main road
+    const e = map.edges[Math.floor(Math.random() * map.edges.length)];
+    return Object.assign(car, {e, at: Math.random() * e.km, back: [e.from], age: 0, life: 5 + Math.random() * 9, speed: (e.cls === "trunk" ? .3 : .2) * (.75 + Math.random() * .5), warm: Math.random() < .4});
+  }
+  function drive(car, dt) {
+    if ((car.age += dt) > car.life || closed.includes(car.e.fac)) return send(car);
+    car.at += car.speed * dt * map.size / 5;
+    while (car.at > car.e.km) {
+      const e = car.e, turn = x => ((x.to[0] - x.from[0]) * (e.to[0] - e.from[0]) + (x.to[1] - x.from[1]) * (e.to[1] - e.from[1])) / (x.km * e.km || 1);
+      const ways = map.next(e).filter(x => x.km && !closed.includes(x.fac) && turn(x) > -.2);
+      if (!ways.length) return send(car);
+      car.at -= e.km;
+      car.e = ways.reduce((a, b) => turn(b) + (b.cls === "other" ? -.3 : 0) + Math.random() * .25 > turn(a) + (a.cls === "other" ? -.3 : 0) ? b : a);
+      car.back.unshift(car.e.from);
+      car.back.length = Math.min(car.back.length, 8);
+    }
+  }
+  const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  function tail(head, back, km) {                                                   // the way behind a car
+    const line = [head];
+    for (const p of back) {
+      const d = far(line.at(-1), p);
+      if (d >= km) { line.push(between(line.at(-1), p, km / (d || 1))); break; }
+      line.push(p);
+      km -= d;
+    }
+    return line;
+  }
+  function drawTrails(list, color, width) {                                         // list: [line, alpha]
+    g.strokeStyle = g.fillStyle = color;
+    g.lineWidth = width * q;
+    for (const [line, alpha] of list) {
+      if (alpha < .03) continue;
+      g.globalAlpha = alpha * .6;
+      g.beginPath();
+      trace(g, line);
+      g.stroke();
+      const [x, y] = project(line[0]);
+      g.globalAlpha = alpha;
+      g.beginPath();
+      g.arc(x, y, width * .85 * q, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  function drawTraffic(alpha, dt) {
+    const want = few ? 90 : 210, trail = map.size * .06;
+    while (cars.length < want && map.edges.length) cars.push(send({}));
+    cars.length = Math.min(cars.length, want);
+    const lists = [[], []];
+    for (const car of cars) {
+      drive(car, dt);
+      const head = between(car.e.from, car.e.to, car.at / (car.e.km || 1));
+      lists[+car.warm].push([tail(head, car.back, trail), alpha * light(head) * Math.min(1, car.age * 2, (car.life - car.age) * 2)]);
+    }
+    g.globalCompositeOperation = "lighter";
+    drawTrails(lists[0], "#BCE0FF", 1.6);
+    drawTrails(lists[1], "#FFE3B8", 1.6);
+    for (const id of closed) {
+      const line = map.detour[id]?.line;
+      if (!line) continue;
+      g.strokeStyle = "#FFD166";
+      g.globalAlpha = .28 * alpha;
+      g.lineWidth = 2.2 * q;
+      g.beginPath();
+      trace(g, line);
+      g.stroke();
+      const total = line.reduce((s, p, i) => i ? s + far(line[i - 1], p) : 0, 0), count = Math.max(4, Math.round(total / map.size * 14)), list = [];
+      for (let i = 0; i < count; i++) {
+        let left = (i * total / count + clock * .3 * map.size / 5) % total, k = 1;
+        const edge = Math.min(1, left / total * 12, (1 - left / total) * 12);
+        while (k < line.length - 1 && left > far(line[k - 1], line[k])) left -= far(line[k - 1], line[k++]);
+        const head = between(line[k - 1], line[k], left / (far(line[k - 1], line[k]) || 1));
+        list.push([tail(head, line.slice(Math.max(0, k - 12), k).reverse(), trail * 1.6), alpha * edge]);
+      }
+      g.globalAlpha = 1;
+      drawTrails(list, "#FFD166", 2.3);
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  function drawFacilities() {
+    const tops = [];
+    for (const [i, f] of map.facs.entries()) {
+      const part = still ? 1 : ease((clock - 1.9 - i * .14) / .7), shut = closed.includes(f.id), color = shut ? "#FF9A4D" : "#BFE0FA";
+      if (!part) continue;
+      const pulse = shut ? .75 + .25 * Math.sin(clock * 2.4) : 1;
+      g.strokeStyle = color;
+      g.lineCap = g.lineJoin = "round";
+      for (const [w, a] of [[17, .09], [9, .17], [shut ? 3.6 : 2.8, 1]]) {
+        g.globalAlpha = a * part * pulse;
+        g.lineWidth = w * q;
+        if (shut && a === 1) { g.lineCap = "butt"; g.setLineDash([11 * q, 7 * q]); }
+        g.beginPath();
+        for (const l of f.lines) trace(g, l);
+        g.stroke();
+      }
+      g.setLineDash([]);
+      const [x, y] = project(f.top);
+      tops.push({f, x, y, part, shut, color});
+    }
+    // labels stand on thin posts, higher where two of them would touch
+    const taken = [], z = q * Math.min(1.3, Math.max(1, W / q / 1500));
+    g.font = `600 ${15 * z}px "Microsoft YaHei","PingFang SC",sans-serif`;
+    g.textAlign = "center";
+    for (const {f, x, y, part, shut, color} of tops.sort((a, b) => b.y - a.y)) {
+      const w = g.measureText(f.name).width / 2 + 8 * q, h = (shut ? 40 : 22) * z;
+      const lift = lines => {                                                       // clear of other labels, and of the lines when a short post is enough
+        let up = 46 * q;
+        while (up < 260 * q && (taken.some(t => x - w < t[2] && x + w > t[0] && y - up - h < t[3] && y - up > t[1]) ||
+          lines && spots.some(s => s[0] > x - w && s[0] < x + w && s[1] > y - up - h - 6 * q && s[1] < y - up + 4 * q))) up += 8 * q;
+        return up;
+      };
+      const clear = lift(true), up = clear < 110 * q ? clear : lift(false);
+      taken.push([x - w, y - up - h, x + w, y - up]);
+      g.globalAlpha = part;
+      g.strokeStyle = g.fillStyle = color;
+      g.lineWidth = q;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x, y - (up - 4 * q) * part);
+      g.stroke();
+      g.beginPath();
+      g.arc(x, y, 3.4 * q, 0, 7);
+      g.fill();
+      g.shadowColor = "#04111F";
+      g.shadowBlur = 6 * q;
+      g.fillStyle = "#fff";
+      g.fillText(f.name, x, y - up - (shut ? 21 : 4) * z);
+      if (shut) {
+        g.fillStyle = color;
+        g.save();
+        g.font = `${13 * z}px "Microsoft YaHei","PingFang SC",sans-serif`;
+        g.fillText(home.dataset.night + "封道", x, y - up - 3 * z);
+        g.restore();
+      }
+      g.shadowBlur = 0;
+    }
+    g.globalAlpha = 1;
+  }
+  function draw(now) {
+    const dt = Math.min(.05, (now - last) / 1000 || 0);
+    last = now;
+    if (map) clock += dt;
+    g.clearRect(0, 0, W, H);
+    if (map) {
+      const all = still || clock > END;
+      drawRivers(all ? 1 : ease(clock / 1.3));
+      drawRoads(all ? 1 : clamp((clock - .45) / 1.9) ** 1.5);
+      g.drawImage(roads, 0, 0);
+      drawTraffic(all ? 1 : clamp((clock - 1.9) / .8), dt);
+      drawFacilities();
+      if (all) done();
+      // weak computers: fewer cars after two seconds below 30 frames per second
+      if (!few && document.visibilityState === "visible" && (slow = dt > .034 ? slow + 1 : Math.max(0, slow - 2)) > 60) few = true;
+    }
+    timer = still ? 0 : requestAnimationFrame(draw);
+  }
+  const redraw = () => { if (still) draw(0); };
+  addEventListener("resize", () => { fit(); redraw(); });
+  fit();
+  timer = requestAnimationFrame(draw);
+  return {
+    finished,
+    skip() { clock = Math.max(clock, END); if (!map) done(); },
+    map(region) {
+      document.getElementById("credit").textContent = region?.credit.split(",")[0] || "";
+      if (!region) { map = null; cars = []; return done(); }
+      map = {at: [0, 0], reach: Infinity};
+      map = read(region);
+      map.edges = map.edges.filter(e => light(e.from) > .15);
+      cars = [];
+      fit();
+      redraw();
+    },
+    close(ids, night) { closed = ids; home.dataset.night = night; redraw(); },
+    run(on) {                                                                       // no work while another page is shown
+      cancelAnimationFrame(timer);
+      timer = 0;
+      if (on) { last = performance.now(); timer = requestAnimationFrame(draw); }
+    }
+  };
+})();
+// Without data there is no home page: the reason is written on the page behind it
+function leaveHome() { document.body.classList.remove("home"); document.querySelectorAll("header,main,footer").forEach(e => { e.inert = false; }); SCENE.run(false); }
+for (const type of ["error", "unhandledrejection"]) addEventListener(type, () => { if (document.getElementById("enter").hidden) leaveHome(); });
+for (const type of ["pointerdown", "keydown"]) document.getElementById("home").addEventListener(type, () => SCENE.skip());
+</script>
+<header inert>
   <div class="brand"><svg aria-hidden="true" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#08477E"/><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"><path d="M130.7 230.0A102 102 0 0 1 79.3 38.4" stroke="#5C94C4" stroke-width="24"/><path d="M128.0 26.0A102 102 0 0 1 179.0 216.3" stroke="#FFB347" stroke-width="24"/><path d="M74 164L128 82L182 164M128 82V164" stroke-width="17"/><path d="M62 164H194" stroke-width="19"/></g></svg>沪衡<small>跨设施养护窗口协同智能体</small></div>
   <nav role="tablist" id="tabs">
-    <button type="button" role="tab" data-page="chat">智能体对话</button>
+    <button type="button" role="tab" data-page="home">首页</button>
+    <button type="button" role="tab" data-page="chat" aria-selected="true">智能体对话</button>
     <button type="button" role="tab" data-page="queue">工单队列<span class="num" id="badge"></span></button>
     <button type="button" role="tab" data-page="archive">场景与工单</button>
   </nav>
   <span id="service" class="chip none">正在连接</span>
   <button id="reset" class="btn" type="button">重新开始</button>
 </header>
-<main>
+<main inert>
   <div class="page" id="p-chat">
     <section class="card" id="chat">
       <div class="card-head"><h2>对话</h2><button type="button" id="llm" class="chip none" title="设置大模型接口">大模型未接入</button></div>
@@ -300,7 +650,7 @@ dialog .bar{justify-content:space-between;margin-bottom:8px}
   </div>
 
 </main>
-<footer>初始工单、评分和证据图来自感知层对公开数据集的处理结果；设施、道路和地标的位置取自 OpenStreetMap；<span id="upnote">上传的文件只在本机处理；</span><span id="llmnote"></span>“周三晚”指次日 00:00–05:00。</footer>
+<footer inert>初始工单、评分和证据图来自感知层对公开数据集的处理结果；设施、道路和地标的位置取自 OpenStreetMap；<span id="upnote">上传的文件只在本机处理；</span><span id="llmnote"></span>“周三晚”指次日 00:00–05:00。</footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="zoom"><div class="bar"><strong id="ztitle"></strong><button class="btn" type="button" id="zclose">关闭</button></div><img id="zimg" alt=""></dialog>
 <dialog id="llmbox" aria-labelledby="llmtitle">
@@ -496,6 +846,7 @@ function readRegion(data) {
 function useRegion(data) {
   region = data ? readRegion(data) : null;
   for (const f in FAC) FAC[f].near = region ? Object.keys(FAC).filter(g => g !== f && region.pair[f][g].conflict) : FAC[f].listed;
+  SCENE.map(region);
 }
 const km = x => Number.isFinite(x) ? `${x.toFixed(1)} km` : "不连通";
 const closeTo = place => Object.keys(FAC).filter(f => region.places[place].km[f] <= AREA_KM);
@@ -770,6 +1121,7 @@ function draw() {
   drawQuick();
   drawQueue();
   drawArchive();
+  drawHome();
   save();
 }
 // The same schedule as a list, with the fields of plan.json
@@ -970,13 +1322,26 @@ function insightFacts(key, orders) {
 }
 
 /* ---------- pages ---------- */
-let page = "chat", toastTimer;
+let toastTimer;
 function show(name) {
-  page = name;
+  const home = name === "home", was = document.body.classList.contains("home");
+  document.querySelectorAll("audio").forEach(a => a.pause());
+  document.body.classList.toggle("home", home);
+  document.querySelectorAll("header,main,footer").forEach(e => { e.inert = home; });
+  if (home !== was) home ? SCENE.run(true) : setTimeout(() => { if (!document.body.classList.contains("home")) SCENE.run(false); }, 600);
+  if (home) return drawHome();                                     // the page behind stays as it is
   for (const t of $("tabs").children) t.setAttribute("aria-selected", t.dataset.page === name);
   for (const p of document.querySelectorAll(".page")) p.hidden = p.id !== "p-" + name;
-  document.querySelectorAll("audio").forEach(a => a.pause());
   if (name === "chat") log.scrollTop = log.scrollHeight;
+}
+// The entries of the home page say what is waiting behind them; the animation shows the next working night
+function drawHome() {
+  const nights = DAYS.map((d, n) => n).filter(n => n >= cons.past && jobs(cons).some(j => !j.done && at(plan, j) === n)), n = nights[0];
+  const shut = n === undefined ? [] : [...new Set(jobs(cons).filter(j => at(plan, j) === n).map(j => j.fac))];
+  const night = n === undefined ? "" : daysBetween(today(), plus(START, n)) === 0 ? "今晚" : DAYS[n] + "晚";
+  const text = {chat: shut.length ? `${night} ${shut.length} 处封道` : "没有待安排的作业", queue: pending().length ? `${pending().length} 张待复核` : "全部已复核", archive: `${Object.keys(FAC).length} 处设施，${ORDERS.length} 张工单`};
+  for (const b of $("enter").children) b.lastElementChild.textContent = text[b.dataset.page];
+  SCENE.close(shut, night);
 }
 function toast(t) {
   $("toast").textContent = t;
@@ -2137,11 +2502,14 @@ async function importOrders(file) {
 }
 
 /* photos, recordings and vibration tables: scored by python -m perception.serve */
+let healthTimer;
 async function health() {
   let s = "down";
-  try { s = (await getJson("/api/health")).models ? "ready" : "none"; } catch { /* the service was closed */ }
-  $("service").textContent = {ready: OFFLINE ? "网页演示：样本识别结果已内置" : "识别模型已就绪", none: "识别模型未载入", down: "服务未连接"}[s];
-  $("service").className = "chip " + {ready: "ok", none: "none", down: "todo"}[s];
+  try { const h = await getJson("/api/health"); s = h.models ? "ready" : h.loading ? "loading" : "none"; } catch { /* the service was closed */ }
+  $("service").textContent = $("ready").textContent = {ready: OFFLINE ? "网页演示：样本识别结果已内置" : "识别模型已就绪", loading: "识别模型载入中", none: "识别模型未载入", down: "服务未连接"}[s];
+  $("service").className = "chip " + {ready: "ok", loading: "none", none: "none", down: "todo"}[s];
+  clearTimeout(healthTimer);
+  if (s === "loading") healthTimer = setTimeout(health, 1000);     // files sent in the meantime wait in the service
   return s;
 }
 function reviewKind(x) {
@@ -2323,7 +2691,7 @@ function begin() {
 }
 function finish() {
   cur = (pending()[0] || ORDERS[0]).id;
-  show("chat");
+  if (!document.body.classList.contains("home")) show("chat");
   ready = true;
 }
 function start() {
@@ -2414,7 +2782,7 @@ $("reset").onclick = () => {
   show("chat");
   bot(P("重新开始会清除上传的工单、约束和复核结论，无法恢复。"), choices([["确认清除", start, true], ["取消", () => bot(P("好的，保持现在的内容。"))]]));
 };
-$("tabs").onclick = e => { const t = e.target.closest("[data-page]"); if (t) show(t.dataset.page); };
+$("enter").onclick = $("tabs").onclick = e => { const t = e.target.closest("[data-page]"); if (t) show(t.dataset.page); };
 $("filter").append(...Object.entries(FILTER).map(([k, [t]]) => el("option", {value: k, textContent: t})));
 $("filter").onchange = pickFirst;
 $("view").onclick = e => { if (e.target.dataset.view) setView(e.target.dataset.view); };
@@ -2437,6 +2805,7 @@ else {
   start();
   if (SAVED && SAVED.base !== BASE && used(SAVED)) bot(P("共享数据已更新，上次的约束、复核结论和上传的工单不再适用，已重新开始。"));
 }
+SCENE.finished.then(() => { $("enter").hidden = false; });
 </script>
 </body>
 </html>

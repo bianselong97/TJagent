@@ -178,7 +178,7 @@ class UploadTest(unittest.TestCase):
 
     def test_service_only_answers_its_own_page(self):
         from perception.serve import Server
-        server = Server(0, IMAGE_ROOT / self.rows["W006", "visual"].sample_ref, self.assessor)
+        server = Server(0, IMAGE_ROOT / self.rows["W006", "visual"].sample_ref, lambda: self.assessor)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}"
 

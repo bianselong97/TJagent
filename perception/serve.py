@@ -58,14 +58,25 @@ MAX_BODY = 64 * 1024 * 1024
 class Server(ThreadingHTTPServer):
     allow_reuse_address = False  # on Windows, reuse would let two servers share the port
     daemon_threads = True
+    request_queue_size = 64  # the page sends its requests at once; with the usual 5 some were refused
 
-    def __init__(self, port: int, page: Path, assessor=None, session: Path = SESSION_FILE):
+    def __init__(self, port: int, page: Path, load=None, session: Path = SESSION_FILE):
         super().__init__((HOST, port), Handler)
-        self.page, self.assessor, self.session = page, assessor, session
+        self.page, self.assessor, self.session = page, None, session
         self.llm_file = session.with_name("llm.json")
         self.llm = llm.load(self.llm_file)
         self.lock = threading.Lock()  # the models and matplotlib are not thread-safe
+        self.loaded = threading.Event()  # the page opens at once, the models follow a few seconds later
+        threading.Thread(target=self.load, args=(load,), daemon=True).start()
         self.hosts = {f"{name}:{self.server_address[1]}" for name in (HOST, "localhost")}
+
+    def load(self, load) -> None:
+        try:
+            self.assessor = load() if load else None
+        except Exception:
+            traceback.print_exc()
+        finally:
+            self.loaded.set()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -136,7 +147,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         if path == "/api/health":
-            self.json(200, {"service": "perception", "models": self.server.assessor is not None})
+            self.json(200, {"service": "perception", "models": self.server.assessor is not None,
+                            "loading": not self.server.loaded.is_set()})
         elif path == "/api/session":
             try:
                 session = json.loads(self.server.session.read_text(encoding="utf-8"))
@@ -211,6 +223,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.save(request["session"])
         if self.path != "/api/perceive":
             return self.language_model(request)
+        self.server.loaded.wait()
         if self.server.assessor is None:
             return self.json(503, {"error": "这台电脑没有载入识别模型。"})
         from perception.upload import UploadError
@@ -237,7 +250,9 @@ def load_models():
     print("Loading models ...", flush=True)
     try:
         from perception.upload import Assessor
-        return Assessor()
+        assessor = Assessor()
+        print("Models loaded", flush=True)
+        return assessor
     except (ImportError, FileNotFoundError) as e:
         print(f"Models not loaded: {e}\nThe page works, but photos, recordings and vibration tables cannot be scored.\n"
               "See perception/README.md for the setup.", flush=True)
@@ -255,9 +270,8 @@ def main() -> int:
         print(f"Page not found: {args.page}\nPass its location with --page.")
         return 1
 
-    assessor = None if args.no_models else load_models()
     try:
-        server = Server(args.port, args.page, assessor)
+        server = Server(args.port, args.page, None if args.no_models else load_models)
     except OSError as e:
         print(f"Port {args.port} is not available ({e}). Close the other window or pass --port.")
         return 1
